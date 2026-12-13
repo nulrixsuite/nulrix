@@ -8,13 +8,14 @@
     "#/*": "./src/*"
   },
   "scripts": {
-    "dev": "kylrix env run -- pnpm run dev:inner",
+    "dev": "kylrix env run \"\" pnpm run dev:inner",
     "dev:inner": "pnpm db:migrate && vite dev --port 3000",
     "generate-routes": "vite build",
     "build": "vite build",
     "preview": "vite preview",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/server/migrate.ts",
+    "db:migrate:remote": "kylrix env run \"\" pnpm db:migrate",
     "env:pull": "kylrix env pull",
     "env:push": "kylrix env push --names-only",
     "format": "biome format",

@@ -38,6 +38,7 @@ pnpm dev        # http://localhost:3000
 | `pnpm build`    | Build for production              |
 | `pnpm preview`  | Preview the production build      |
 | `pnpm db:migrate` | Apply pending migrations        |
+| `pnpm db:migrate:remote` | Apply migrations to the Turso bundle database |
 | `pnpm db:generate` | Generate a migration from schema changes |
 | `pnpm env:pull` | Write a plaintext `.env` from the Kylrix bundle |
 | `pnpm env:push` | Push `.env` to Kylrix and rewrite it to names only |
