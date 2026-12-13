@@ -1,8 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
+import type { DeliveryStatus } from "../../../../lib/data";
 import { apiError, authenticate, json } from "../../../../server/api-auth";
 import { db } from "../../../../server/db";
-import { queueIntent, serializeIntent } from "../../../../server/intents";
+import {
+	DELIVERY_STATUSES,
+	queueIntent,
+	serializeIntent,
+} from "../../../../server/intents";
 import { intent } from "../../../../server/schema";
 
 export const Route = createFileRoute("/api/v1/inbox/intents")({
@@ -11,12 +16,33 @@ export const Route = createFileRoute("/api/v1/inbox/intents")({
 			GET: async ({ request }) => {
 				const caller = await authenticate(request, "inbox:read");
 				if (caller instanceof Response) return caller;
+				const url = new URL(request.url);
+				const status = url.searchParams.get("status");
+				if (
+					status !== null &&
+					!DELIVERY_STATUSES.includes(status as DeliveryStatus)
+				) {
+					return apiError(
+						`\`status\` must be one of ${DELIVERY_STATUSES.join(", ")}.`,
+						400,
+					);
+				}
+				const rawLimit = url.searchParams.get("limit");
+				const limit = rawLimit === null ? 50 : Number(rawLimit);
+				if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+					return apiError("`limit` must be an integer from 1 to 100.", 400);
+				}
 				const rows = await db
 					.select()
 					.from(intent)
-					.where(eq(intent.userId, caller.userId))
+					.where(
+						and(
+							eq(intent.userId, caller.userId),
+							status === null ? undefined : eq(intent.status, status),
+						),
+					)
 					.orderBy(desc(intent.createdAt))
-					.limit(50);
+					.limit(limit);
 				return json({ items: rows.map((row) => serializeIntent(row)) });
 			},
 			POST: async ({ request }) => {
