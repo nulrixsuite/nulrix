@@ -1,17 +1,122 @@
-
 @import "tailwindcss";
 
+:root {
+	--ob-panel: #161412;
+	--ob-surface: #000000;
+	--ob-raised: #0a0908;
+	--ob-line: rgba(255, 255, 255, 0.15);
+	--ob-line-strong: rgba(255, 255, 255, 0.24);
+	--ob-line-soft: rgba(255, 255, 255, 0.08);
+	--ob-ink: #ffffff;
+	--ob-core: #6366f1;
+	--ob-core-deep: #4f46e5;
+	--ob-social: #f59e0b;
+	--ob-automation: #a855f7;
+	--ob-secure: #10b981;
+	--ob-danger: #ef4444;
+	--ob-danger-deep: #dc2626;
+	--ob-placeholder: #7c766d;
+	color-scheme: dark;
+}
+
+html[data-theme="light"] {
+	--ob-panel: #f4f1ec;
+	--ob-surface: #ffffff;
+	--ob-raised: #ece7df;
+	--ob-line: rgba(22, 20, 18, 0.14);
+	--ob-line-strong: rgba(22, 20, 18, 0.26);
+	--ob-line-soft: rgba(22, 20, 18, 0.07);
+	--ob-ink: #171412;
+	--ob-placeholder: #8a857d;
+	color-scheme: light;
+}
+
+@theme inline {
+	--color-panel: var(--ob-panel);
+	--color-surface: var(--ob-surface);
+	--color-raised: var(--ob-raised);
+	--color-line: var(--ob-line);
+	--color-line-strong: var(--ob-line-strong);
+	--color-line-soft: var(--ob-line-soft);
+	--color-ink: var(--ob-ink);
+	--color-core: var(--ob-core);
+	--color-core-deep: var(--ob-core-deep);
+	--color-social: var(--ob-social);
+	--color-automation: var(--ob-automation);
+	--color-secure: var(--ob-secure);
+	--color-danger: var(--ob-danger);
+	--color-danger-deep: var(--ob-danger-deep);
+	--color-placeholder: var(--ob-placeholder);
+
+	--font-display: "Clash Display", "Satoshi", ui-sans-serif, system-ui, sans-serif;
+	--font-sans: "Satoshi", ui-sans-serif, system-ui, sans-serif;
+	--font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 * {
-  box-sizing: border-box;
+	box-sizing: border-box;
 }
 
 html,
 body,
 #app {
-  min-height: 100%;
+	min-height: 100%;
 }
 
 body {
-  margin: 0;
+	margin: 0;
+	background: var(--ob-panel);
+	color: var(--ob-ink);
+	font-family: "Satoshi", ui-sans-serif, system-ui, sans-serif;
+	font-size: 15px;
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
 }
 
+h1,
+h2,
+h3 {
+	text-wrap: balance;
+}
+
+code,
+kbd,
+pre,
+samp {
+	font-variant-ligatures: none;
+}
+
+::selection {
+	background: var(--ob-core);
+	color: #ffffff;
+}
+
+:focus-visible {
+	outline: 2px solid var(--ob-core);
+	outline-offset: 2px;
+}
+
+input::placeholder,
+textarea::placeholder {
+	color: var(--ob-placeholder);
+}
+
+* {
+	scrollbar-width: thin;
+	scrollbar-color: var(--ob-line-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+	width: 8px;
+	height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+	background: var(--ob-line-strong);
+	border-radius: 999px;
+}
+
+*::-webkit-scrollbar-track {
+	background: transparent;
+}
