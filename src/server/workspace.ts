@@ -430,14 +430,24 @@ export const setIntentStatusFn = createServerFn({ method: "POST" })
 				`Cannot move an intent from ${row.status} to ${data.status}.`,
 			);
 		}
-		await db
+		const [updated] = await db
 			.update(intent)
 			.set({
 				status: data.status,
 				lease: leaseFor(data.status),
 				updatedAt: new Date(),
 			})
-			.where(and(eq(intent.id, data.id), eq(intent.userId, user.id)));
+			.where(
+				and(
+					eq(intent.id, data.id),
+					eq(intent.userId, user.id),
+					eq(intent.status, row.status),
+				),
+			)
+			.returning({ id: intent.id });
+		if (!updated) {
+			throw new Error("Intent status changed. Reload and retry.");
+		}
 	});
 
 export const createIntentFn = createServerFn({ method: "POST" })

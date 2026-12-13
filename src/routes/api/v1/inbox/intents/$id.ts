@@ -69,10 +69,16 @@ export const Route = createFileRoute("/api/v1/inbox/intents/$id")({
 					.update(intent)
 					.set({ status: next, lease: leaseFor(next), updatedAt: new Date() })
 					.where(
-						and(eq(intent.id, params.id), eq(intent.userId, caller.userId)),
+						and(
+							eq(intent.id, params.id),
+							eq(intent.userId, caller.userId),
+							eq(intent.status, current.status),
+						),
 					)
 					.returning();
-				if (!row) return apiError("Intent not found.", 404);
+				if (!row) {
+					return apiError("Intent status changed. Reload and retry.", 409);
+				}
 				return json(serializeIntent(row));
 			},
 		},
