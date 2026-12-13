@@ -1,8 +1,10 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import type { ComponentType, ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
+import { authClient } from "../lib/auth-client";
 import { AppStoreProvider, useAppStore } from "../lib/store";
 import { useMediaQuery } from "../lib/use-media";
+import type { SessionUser } from "../server/session";
 import {
 	AgentsIcon,
 	ArrowRightIcon,
@@ -105,28 +107,40 @@ const TITLES: Record<string, string> = {
 	"/app/upgrade": "Plans",
 };
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+	children,
+	user,
+}: {
+	children: ReactNode;
+	user: SessionUser;
+}) {
 	return (
 		<AppStoreProvider>
 			<RailProvider>
-				<ShellFrame>{children}</ShellFrame>
+				<ShellFrame user={user}>{children}</ShellFrame>
 			</RailProvider>
 		</AppStoreProvider>
 	);
 }
 
-function ShellFrame({ children }: { children: ReactNode }) {
+function ShellFrame({
+	children,
+	user,
+}: {
+	children: ReactNode;
+	user: SessionUser;
+}) {
 	const [navOpen, setNavOpen] = useState(false);
 	const { topWidth } = useRail();
 	const isDesktop = useMediaQuery("(min-width: 768px)");
 
 	return (
 		<div className="min-h-dvh bg-panel text-ink">
-			<Topbar onOpenNav={() => setNavOpen(true)} />
+			<Topbar user={user} onOpenNav={() => setNavOpen(true)} />
 			<aside className="fixed top-16 bottom-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-panel md:flex">
-				<SidebarNav />
+				<SidebarNav user={user} />
 			</aside>
-			{navOpen && <MobileNav onClose={() => setNavOpen(false)} />}
+			{navOpen && <MobileNav user={user} onClose={() => setNavOpen(false)} />}
 			<div
 				className="pt-16 md:pl-60"
 				style={{ paddingRight: isDesktop ? topWidth : 0 }}
@@ -140,7 +154,13 @@ function ShellFrame({ children }: { children: ReactNode }) {
 	);
 }
 
-function Topbar({ onOpenNav }: { onOpenNav: () => void }) {
+function Topbar({
+	user,
+	onOpenNav,
+}: {
+	user: SessionUser;
+	onOpenNav: () => void;
+}) {
 	const { open } = useRail();
 	const pathname = useRouterState({
 		select: (state) => state.location.pathname,
@@ -183,10 +203,6 @@ function Topbar({ onOpenNav }: { onOpenNav: () => void }) {
 					<span className="text-sm font-semibold">{title}</span>
 				</div>
 				<div className="ml-auto flex items-center gap-1.5">
-					<span className="mr-2 hidden items-center gap-1.5 text-xs lg:inline-flex">
-						<span className="size-1.5 rounded-full bg-secure" />
-						Synced
-					</span>
 					<button
 						type="button"
 						onClick={openSearch}
@@ -206,7 +222,7 @@ function Topbar({ onOpenNav }: { onOpenNav: () => void }) {
 						aria-label="Account settings"
 						className="ml-1 hidden md:block"
 					>
-						<Monogram name="Nath Favour" />
+						<Monogram name={user.name} />
 					</Link>
 				</div>
 			</div>
@@ -214,8 +230,15 @@ function Topbar({ onOpenNav }: { onOpenNav: () => void }) {
 	);
 }
 
-function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarNav({
+	user,
+	onNavigate,
+}: {
+	user: SessionUser;
+	onNavigate?: () => void;
+}) {
 	const { inbox } = useAppStore();
+	const navigate = useNavigate();
 	const queueCount = inbox.filter(
 		(item) => item.status === "received" || item.status === "claimed",
 	).length;
@@ -239,7 +262,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 							Workspace
 						</p>
 						<p className="truncate text-[13px] font-medium">
-							nulrixsuite / nulrix
+							{user.name} / personal
 						</p>
 					</div>
 					<ChevronDownIcon size={15} />
@@ -276,7 +299,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 						<p className="text-xs font-medium">Free plan</p>
 						<Badge tone="core">Preview</Badge>
 					</div>
-					<p className="mt-1 text-xs">6,240 / 10,000 requests this month</p>
+					<p className="mt-1 text-xs">No usage recorded yet.</p>
 					<Link
 						to="/app/upgrade"
 						onClick={onNavigate}
@@ -291,12 +314,24 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 					onClick={onNavigate}
 					className="flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-raised"
 				>
-					<Monogram name="Nath Favour" />
+					<Monogram name={user.name} />
 					<div className="min-w-0">
-						<p className="truncate text-[13px] font-medium">nathfavour</p>
-						<p className="truncate text-[11px]">Personal workspace</p>
+						<p className="truncate text-[13px] font-medium">{user.name}</p>
+						<p className="truncate text-[11px]">{user.email}</p>
 					</div>
 				</Link>
+				<button
+					type="button"
+					onClick={() => {
+						void authClient.signOut().then(() => {
+							onNavigate?.();
+							navigate({ to: "/signin" });
+						});
+					}}
+					className="w-full rounded-md px-2 py-1.5 text-left text-xs font-medium hover:bg-raised"
+				>
+					Sign out
+				</button>
 			</div>
 		</>
 	);
@@ -329,7 +364,13 @@ function NavLink({
 	);
 }
 
-function MobileNav({ onClose }: { onClose: () => void }) {
+function MobileNav({
+	user,
+	onClose,
+}: {
+	user: SessionUser;
+	onClose: () => void;
+}) {
 	return (
 		<div className="fixed inset-0 z-50 md:hidden">
 			<button
@@ -351,7 +392,7 @@ function MobileNav({ onClose }: { onClose: () => void }) {
 					</button>
 				</div>
 				<div className="flex min-h-0 flex-1 flex-col">
-					<SidebarNav onNavigate={onClose} />
+					<SidebarNav user={user} onNavigate={onClose} />
 				</div>
 			</div>
 		</div>

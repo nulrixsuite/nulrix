@@ -1,111 +1,44 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import {
-	ArrowRightIcon,
-	CheckIcon,
-	KeyIcon,
-	ShieldIcon,
-} from "../components/icons";
+import { useEffect, useState } from "react";
+import { ArrowRightIcon, CheckIcon, KeyIcon } from "../components/icons";
 import { Logo } from "../components/site-chrome";
 import { ThemeToggle } from "../components/theme-toggle";
-import {
-	Badge,
-	Button,
-	buttonClass,
-	Card,
-	cn,
-	Field,
-	Input,
-	Monogram,
-} from "../components/ui";
-import { formatMoney, SELF, WALLET_BALANCE } from "../lib/data";
+import { Button, Card, Field, Input } from "../components/ui";
+import { authClient } from "../lib/auth-client";
 
 export const Route = createFileRoute("/signin")({
+	validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
+		redirect: typeof search.redirect === "string" ? search.redirect : undefined,
+	}),
 	component: SignInPage,
 });
 
-type SignInMode = "passkey" | "signer" | "key";
-
-const TABS: Array<{ id: SignInMode; label: string }> = [
-	{ id: "passkey", label: "Passkey" },
-	{ id: "signer", label: "Remote signer" },
-	{ id: "key", label: "API key" },
-];
-
-const COPY: Record<
-	SignInMode,
-	{
-		title: string;
-		description: string;
-		label: string;
-		placeholder: string;
-		hint: string;
-		cta: string;
-		empty: string;
-	}
-> = {
-	passkey: {
-		title: "Sign in with a passkey",
-		description:
-			"Your device holds the credential. There is no password to guess or reset.",
-		label: "Handle or npub",
-		placeholder: SELF.npub,
-		hint: "The same identity works across inbox, wallet, and mesh.",
-		cta: "Continue with passkey",
-		empty: "Enter the handle or npub you sign in with.",
-	},
-	signer: {
-		title: "Connect a remote signer",
-		description:
-			"A bunker URL keeps your signing key on hardware you control. It never reaches our servers.",
-		label: "Signer URL",
-		placeholder: "bunker://…",
-		hint: "Use the connection string your signer generated.",
-		cta: "Connect signer",
-		empty: "Add the bunker URL from your signer.",
-	},
-	key: {
-		title: "Sign in with an API key",
-		description:
-			"Best for machines and CI. The key carries its own scopes, not the workspace's.",
-		label: "API key",
-		placeholder: "nrx_live_…",
-		hint: "Keys are shown once at creation. Use the prefix to identify it.",
-		cta: "Sign in with key",
-		empty: "Paste a key that starts with nrx_.",
-	},
-};
-
 function SignInPage() {
 	const navigate = useNavigate();
-	const [mode, setMode] = useState<SignInMode>("passkey");
-	const [fields, setFields] = useState<Record<SignInMode, string>>({
-		passkey: "",
-		signer: "",
-		key: "",
-	});
+	const { redirect = "/app" } = Route.useSearch();
+	const { data: session, isPending } = authClient.useSession();
+	const [email, setEmail] = useState("");
+	const [password, setPassword] = useState("");
 	const [error, setError] = useState<string | null>(null);
+	const [pending, setPending] = useState(false);
 
-	const copy = COPY[mode];
-	const value = fields[mode];
+	useEffect(() => {
+		if (!isPending && session) {
+			navigate({ to: redirect });
+		}
+	}, [isPending, session, navigate, redirect]);
 
-	function setValue(next: string) {
-		setFields((prev) => ({ ...prev, [mode]: next }));
-		setError(null);
-	}
-
-	function switchMode(next: SignInMode) {
-		setMode(next);
-		setError(null);
-	}
-
-	function submit(event: React.FormEvent<HTMLFormElement>) {
+	async function submit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		if (!value.trim()) {
-			setError(copy.empty);
+		setError(null);
+		setPending(true);
+		const result = await authClient.signIn.email({ email, password });
+		setPending(false);
+		if (result.error) {
+			setError(result.error.message ?? "Could not sign in.");
 			return;
 		}
-		navigate({ to: "/app" });
+		navigate({ to: redirect });
 	}
 
 	return (
@@ -132,8 +65,8 @@ function SignInPage() {
 						Sign in with an identity you own.
 					</h1>
 					<p className="mt-4 max-w-lg text-sm leading-relaxed">
-						One key for your inbox, your wallet, and the mesh. Nothing is tied
-						to a password, and nothing needs a browser tab to stay online.
+						One account for your inbox, your wallet, and the mesh. Sessions are
+						revocable, and your secret keys never leave your device.
 					</p>
 					<ul className="mt-6 space-y-3 text-sm leading-relaxed">
 						{[
@@ -147,35 +80,6 @@ function SignInPage() {
 							</li>
 						))}
 					</ul>
-
-					<Card className="mt-8 p-5">
-						<div className="flex items-center justify-between gap-3">
-							<div className="flex min-w-0 items-center gap-3">
-								<Monogram name={SELF.name} />
-								<div className="min-w-0">
-									<p className="truncate font-mono text-xs">{SELF.npub}</p>
-									<Badge tone="secure" className="mt-1.5">
-										verified handle
-									</Badge>
-								</div>
-							</div>
-							<ShieldIcon size={18} />
-						</div>
-						<div className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4 text-center">
-							{[
-								{ label: "Agents", value: "6" },
-								{ label: "Claimable", value: "2" },
-								{ label: "Balance", value: formatMoney(WALLET_BALANCE) },
-							].map((stat) => (
-								<div key={stat.label}>
-									<p className="text-lg font-semibold tabular-nums">
-										{stat.value}
-									</p>
-									<p className="mt-0.5 text-[11px]">{stat.label}</p>
-								</div>
-							))}
-						</div>
-					</Card>
 				</div>
 
 				<Card className="w-full max-w-md p-6 lg:justify-self-end">
@@ -185,40 +89,29 @@ function SignInPage() {
 						</span>
 						<div>
 							<p className="text-[15px] font-semibold">Sign in</p>
-							<p className="text-xs">nulrixsuite / nulrix</p>
+							<p className="text-xs">Email and password</p>
 						</div>
 					</div>
 
-					<div className="mt-6 grid grid-cols-3 gap-1 rounded-lg border border-line bg-panel p-1">
-						{TABS.map((tab) => (
-							<button
-								key={tab.id}
-								type="button"
-								onClick={() => switchMode(tab.id)}
-								className={cn(
-									"rounded-md px-2 py-2 text-xs font-medium",
-									mode === tab.id
-										? "bg-surface text-ink"
-										: "text-ink hover:bg-raised",
-								)}
-							>
-								{tab.label}
-							</button>
-						))}
-					</div>
-
-					<div className="mt-5">
-						<h2 className="text-sm font-semibold">{copy.title}</h2>
-						<p className="mt-1 text-xs leading-relaxed">{copy.description}</p>
-					</div>
-
-					<form onSubmit={submit} className="mt-4 space-y-4">
-						<Field label={copy.label} hint={copy.hint}>
+					<form onSubmit={submit} className="mt-6 space-y-4">
+						<Field label="Email">
 							<Input
-								value={value}
-								onChange={(event) => setValue(event.target.value)}
-								placeholder={copy.placeholder}
-								className={cn(mode !== "passkey" && "font-mono text-xs")}
+								type="email"
+								autoComplete="email"
+								required
+								value={email}
+								onChange={(event) => setEmail(event.target.value)}
+								placeholder="you@studio.co"
+							/>
+						</Field>
+						<Field label="Password">
+							<Input
+								type="password"
+								autoComplete="current-password"
+								required
+								value={password}
+								onChange={(event) => setPassword(event.target.value)}
+								placeholder="••••••••"
 							/>
 						</Field>
 						{error && (
@@ -226,9 +119,9 @@ function SignInPage() {
 								{error}
 							</p>
 						)}
-						<Button type="submit" className="w-full">
-							{copy.cta}
-							<ArrowRightIcon size={14} />
+						<Button type="submit" className="w-full" disabled={pending}>
+							{pending ? "Signing in…" : "Sign in"}
+							{!pending && <ArrowRightIcon size={14} />}
 						</Button>
 					</form>
 
@@ -238,8 +131,11 @@ function SignInPage() {
 						<span className="h-px flex-1 bg-line-soft" />
 					</div>
 
-					<Link to="/app" className={buttonClass("secondary", "md", "w-full")}>
-						Open the demo workspace
+					<Link
+						to="/signup"
+						className="flex h-10 w-full items-center justify-center rounded-md border border-line text-sm font-medium hover:bg-raised"
+					>
+						Create an account
 					</Link>
 
 					<p className="mt-4 text-xs leading-relaxed">
