@@ -1,7 +1,10 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 const timestamp = (name: string) =>
 	integer(name, { mode: "timestamp" }).notNull();
+
+const nullableTimestamp = (name: string) =>
+	integer(name, { mode: "timestamp" });
 
 export const user = sqliteTable("user", {
 	id: text("id").primaryKey(),
@@ -39,12 +42,8 @@ export const account = sqliteTable("account", {
 	accessToken: text("access_token"),
 	refreshToken: text("refresh_token"),
 	idToken: text("id_token"),
-	accessTokenExpiresAt: integer("access_token_expires_at", {
-		mode: "timestamp",
-	}),
-	refreshTokenExpiresAt: integer("refresh_token_expires_at", {
-		mode: "timestamp",
-	}),
+	accessTokenExpiresAt: nullableTimestamp("access_token_expires_at"),
+	refreshTokenExpiresAt: nullableTimestamp("refresh_token_expires_at"),
 	scope: text("scope"),
 	password: text("password"),
 	createdAt: timestamp("created_at"),
@@ -60,4 +59,190 @@ export const verification = sqliteTable("verification", {
 	updatedAt: timestamp("updated_at"),
 });
 
-export const schema = { user, session, account, verification };
+export const profile = sqliteTable("profile", {
+	userId: text("user_id")
+		.primaryKey()
+		.references(() => user.id, { onDelete: "cascade" }),
+	npub: text("npub"),
+	bio: text("bio").notNull().default(""),
+	relays: text("relays").notNull().default("[]"),
+	auto_claim: integer("auto_claim", { mode: "boolean" })
+		.notNull()
+		.default(true),
+	require_ack: integer("require_ack", { mode: "boolean" })
+		.notNull()
+		.default(true),
+	digest: integer("digest", { mode: "boolean" }).notNull().default(false),
+	pow_toll: integer("pow_toll", { mode: "boolean" }).notNull().default(true),
+	passkey_payout: integer("passkey_payout", { mode: "boolean" })
+		.notNull()
+		.default(true),
+	hide_nsec: integer("hide_nsec", { mode: "boolean" }).notNull().default(true),
+	createdAt: timestamp("created_at"),
+	updatedAt: timestamp("updated_at"),
+});
+
+export const agent = sqliteTable(
+	"agent",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		name: text("name").notNull(),
+		npub: text("npub").notNull(),
+		description: text("description").notNull().default(""),
+		status: text("status").notNull().default("active"),
+		scopes: text("scopes").notNull().default("[]"),
+		lastSeenAt: nullableTimestamp("last_seen_at"),
+		createdAt: timestamp("created_at"),
+		updatedAt: timestamp("updated_at"),
+	},
+	(table) => [index("agent_user_idx").on(table.userId)],
+);
+
+export const apiKey = sqliteTable(
+	"api_key",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		name: text("name").notNull(),
+		preview: text("preview").notNull(),
+		hash: text("hash").notNull().unique(),
+		scopes: text("scopes").notNull().default("[]"),
+		status: text("status").notNull().default("active"),
+		lastUsedAt: nullableTimestamp("last_used_at"),
+		createdAt: timestamp("created_at"),
+		updatedAt: timestamp("updated_at"),
+	},
+	(table) => [index("api_key_user_idx").on(table.userId)],
+);
+
+export const intent = sqliteTable(
+	"intent",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		subject: text("subject").notNull(),
+		senderName: text("sender_name").notNull(),
+		senderNpub: text("sender_npub").notNull().default(""),
+		recipientNpub: text("recipient_npub").notNull().default(""),
+		preview: text("preview").notNull().default(""),
+		kind: text("kind").notNull().default("kind:1059"),
+		size: text("size").notNull().default("0 B"),
+		payload: text("payload").notNull().default("{}"),
+		status: text("status").notNull().default("received"),
+		lease: text("lease").notNull().default("claimable"),
+		createdAt: timestamp("created_at"),
+		updatedAt: timestamp("updated_at"),
+	},
+	(table) => [index("intent_user_idx").on(table.userId)],
+);
+
+export const invoice = sqliteTable(
+	"invoice",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		customer: text("customer").notNull(),
+		amountCents: integer("amount_cents").notNull(),
+		currency: text("currency").notNull().default("USD"),
+		status: text("status").notNull().default("waiting"),
+		method: text("method").notNull().default("USDC · Base"),
+		memo: text("memo").notNull().default(""),
+		createdAt: timestamp("created_at"),
+		updatedAt: timestamp("updated_at"),
+	},
+	(table) => [index("invoice_user_idx").on(table.userId)],
+);
+
+export const subscription = sqliteTable(
+	"subscription",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		name: text("name").notNull(),
+		plan: text("plan").notNull(),
+		amountCents: integer("amount_cents").notNull(),
+		interval: text("interval").notNull().default("month"),
+		status: text("status").notNull().default("active"),
+		nextBillingAt: nullableTimestamp("next_billing_at"),
+		createdAt: timestamp("created_at"),
+	},
+	(table) => [index("subscription_user_idx").on(table.userId)],
+);
+
+export const payout = sqliteTable(
+	"payout",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		amountCents: integer("amount_cents").notNull(),
+		destination: text("destination").notNull(),
+		status: text("status").notNull().default("requested"),
+		createdAt: timestamp("created_at"),
+	},
+	(table) => [index("payout_user_idx").on(table.userId)],
+);
+
+export const post = sqliteTable(
+	"post",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		author: text("author").notNull(),
+		npub: text("npub").notNull().default(""),
+		content: text("content").notNull(),
+		tags: text("tags").notNull().default("[]"),
+		boosts: integer("boosts").notNull().default(0),
+		zaps: integer("zaps").notNull().default(0),
+		createdAt: timestamp("created_at"),
+	},
+	(table) => [index("post_user_idx").on(table.userId)],
+);
+
+export const reply = sqliteTable(
+	"reply",
+	{
+		id: text("id").primaryKey(),
+		postId: text("post_id")
+			.notNull()
+			.references(() => post.id, { onDelete: "cascade" }),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		author: text("author").notNull(),
+		npub: text("npub").notNull().default(""),
+		content: text("content").notNull(),
+		createdAt: timestamp("created_at"),
+	},
+	(table) => [index("reply_post_idx").on(table.postId)],
+);
+
+export const schema = {
+	user,
+	session,
+	account,
+	verification,
+	profile,
+	agent,
+	apiKey,
+	intent,
+	invoice,
+	subscription,
+	payout,
+	post,
+	reply,
+};
