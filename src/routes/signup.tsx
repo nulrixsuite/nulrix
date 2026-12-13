@@ -59,15 +59,15 @@ function SignUpPage() {
 						One account, every surface.
 					</h1>
 					<p className="mt-4 max-w-lg text-sm leading-relaxed">
-						Create an account to provision machine keys, route payments, and run
-						agents against the API. You can attach a signing identity after your
-						first session.
+						Create an account to issue scoped keys, queue intents for agents,
+						and track invoices and payouts. You can attach a public npub handle
+						and passkeys after your first session.
 					</p>
 					<ul className="mt-6 space-y-3 text-sm leading-relaxed">
 						{[
 							"Scoped API keys for every worker",
-							"Idempotent invoices with a full ledger",
-							"Relay-aware mesh publishing",
+							"Lease-guarded intent queue",
+							"Invoices and payouts on one ledger",
 						].map((point) => (
 							<li key={point} className="flex items-start gap-2.5">
 								<CheckIcon size={16} className="mt-0.5 shrink-0 text-secure" />

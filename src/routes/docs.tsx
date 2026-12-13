@@ -24,13 +24,13 @@ const TOC = [
 ];
 
 const SCOPES = [
-	{ scope: "auth:*", note: "Mint sessions and rotate identity" },
-	{ scope: "inbox:read", note: "Claim and read intents" },
-	{ scope: "inbox:write", note: "Send and acknowledge intents" },
-	{ scope: "wallet:pay", note: "Create and settle payments" },
-	{ scope: "wallet:manage", note: "Payouts, refunds, and subscriptions" },
-	{ scope: "mesh:read", note: "Read feeds and threads" },
-	{ scope: "mesh:write", note: "Publish posts and replies" },
+	{ scope: "auth:*", note: "Reserved — no API endpoint yet" },
+	{ scope: "inbox:read", note: "Read intents and delivery state" },
+	{ scope: "inbox:write", note: "Queue intents and transition status" },
+	{ scope: "wallet:pay", note: "Reserved — wallet is dashboard-only" },
+	{ scope: "wallet:manage", note: "Reserved — wallet is dashboard-only" },
+	{ scope: "mesh:read", note: "Reserved — mesh is dashboard-only" },
+	{ scope: "mesh:write", note: "Reserved — mesh is dashboard-only" },
 ];
 
 const quickstartSample = `curl -X POST "$NULRIX_HOST/api/v1/inbox/intents" \\
@@ -68,7 +68,7 @@ const intentResponse = `{
   "to": "npub1…",
   "status": "received",
   "lease": "claimable",
-  "kind": "kind:1059",
+  "kind": "intent",
   "created_at": "2026-12-13T09:41:00.000Z"
 }`;
 
@@ -85,6 +85,14 @@ const ERRORS = [
 	{
 		code: "404",
 		meaning: "Intent not found in the signed-in workspace.",
+	},
+	{
+		code: "409",
+		meaning: "The requested status transition is not allowed.",
+	},
+	{
+		code: "429",
+		meaning: "Per-key rate limit exceeded. Retry after the Retry-After header.",
 	},
 ];
 
@@ -117,12 +125,12 @@ function DocsPage() {
 				<div className="mx-auto max-w-6xl px-5 py-14 md:px-6 md:py-20">
 					<Eyebrow>Documentation</Eyebrow>
 					<h1 className="mt-3 max-w-2xl font-display text-4xl font-semibold tracking-[-0.02em] md:text-5xl">
-						Identity, delivery, and money from one API.
+						Identity and delivery from one API.
 					</h1>
 					<p className="mt-4 max-w-2xl text-sm leading-relaxed md:text-base">
 						Scoped keys and lease-backed delivery. Start with one call, then
-						grow into subscriptions and mesh coordination without swapping
-						identities.
+						manage invoices and mesh posts in the dashboard while their APIs are
+						built.
 					</p>
 					<div className="mt-6 flex flex-wrap gap-2">
 						<Link to="/signin" className={buttonClass("primary", "md")}>
@@ -174,8 +182,9 @@ function DocsPage() {
 
 					<DocSection id="authentication" title="Authentication">
 						<p>
-							Keys are scoped. A key can read the inbox without ever touching
-							the wallet. Revocation is immediate and needs no restart.
+							Keys are scoped. The inbox API enforces read and write scopes
+							today; wallet, mesh, and auth scopes are reserved for upcoming
+							endpoints. Revocation is immediate and needs no restart.
 						</p>
 						<div className="overflow-hidden rounded-lg border border-line">
 							{SCOPES.map((row) => (
@@ -223,13 +232,13 @@ PATCH /api/v1/inbox/intents/:id
 
 					<DocSection id="wallet" title="Wallet">
 						<p>
-							Invoice ledgers, payout requests, and subscriptions are created
-							and tracked in the dashboard today.{" "}
+							Invoices, payout requests, and subscriptions are recorded in the
+							dashboard today.{" "}
 							<Link to="/app/wallet" className="font-semibold hover:text-core">
 								Open the wallet
 							</Link>{" "}
-							to see every fee line before money moves. Wallet API access is
-							next.
+							to track statuses; settlement is manual until payment rails ship.
+							Wallet API access is next.
 						</p>
 					</DocSection>
 
