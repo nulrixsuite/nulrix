@@ -20,7 +20,6 @@ const TOC = [
 	{ id: "inbox", label: "Inbox and leases" },
 	{ id: "wallet", label: "Wallet" },
 	{ id: "mesh", label: "Mesh" },
-	{ id: "webhooks", label: "Webhooks" },
 	{ id: "errors", label: "Errors" },
 ];
 
@@ -34,20 +33,19 @@ const SCOPES = [
 	{ scope: "mesh:write", note: "Publish posts and replies" },
 ];
 
-const quickstartSample = `curl -X POST https://api.nulrix.space/v1/inbox/intents \\
+const quickstartSample = `curl -X POST "$NULRIX_HOST/api/v1/inbox/intents" \\
   -H "Authorization: Bearer $NULRIX_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "to": "npub1…",
     "subject": "Weekly brief",
-    "payload": { "window": "2026-12-06/2026-12-12" },
-    "lease_seconds": 900
+    "payload": "probe"
   }'`;
 
-const authSample = `curl https://api.nulrix.space/v1/agents \\
+const authSample = `curl "$NULRIX_HOST/api/v1/me" \\
   -H "Authorization: Bearer $NULRIX_KEY"`;
 
-const nodeSample = `const res = await fetch("https://api.nulrix.space/v1/inbox/intents", {
+const nodeSample = `const res = await fetch(\`\${process.env.NULRIX_HOST}/api/v1/inbox/intents\`, {
   method: "POST",
   headers: {
     Authorization: "Bearer " + process.env.NULRIX_KEY,
@@ -56,8 +54,7 @@ const nodeSample = `const res = await fetch("https://api.nulrix.space/v1/inbox/i
   body: JSON.stringify({
     to: "npub1…",
     subject: "Weekly brief",
-    payload: { window: "2026-12-06/2026-12-12" },
-    lease_seconds: 900,
+    payload: "probe",
   }),
 });
 
@@ -65,34 +62,15 @@ const intent = await res.json();
 console.log(intent.id, intent.status);`;
 
 const intentResponse = `{
-  "id": "intent-1042",
+  "id": "intent-3f9c1a2b",
+  "subject": "Weekly brief",
+  "from": "ada",
+  "to": "npub1…",
   "status": "received",
-  "lease_seconds": 900,
-  "expires_at": "2026-12-13T09:41:00Z",
-  "kind": "kind:1059"
+  "lease": "claimable",
+  "kind": "kind:1059",
+  "created_at": "2026-12-13T09:41:00.000Z"
 }`;
-
-const invoiceSample = `{
-  "customer": "northwind.studio",
-  "amount": 240,
-  "currency": "USD",
-  "memo": "Partner brief — December"
-}`;
-
-const invoiceResponse = `{
-  "id": "NRX-2043",
-  "status": "waiting",
-  "ledger": {
-    "gross": 240.0,
-    "gateway": 2.4,
-    "network": 0.12,
-    "platform": 12.0,
-    "net": 225.48
-  }
-}`;
-
-const meshSample = `curl "https://api.nulrix.space/v1/mesh/feed?tag=payments&limit=20" \\
-  -H "Authorization: Bearer $NULRIX_KEY"`;
 
 const ERRORS = [
 	{ code: "400", meaning: "Malformed body or a missing required field." },
@@ -101,20 +79,12 @@ const ERRORS = [
 		meaning: "Missing or revoked key. Check the prefix you pasted.",
 	},
 	{
-		code: "402",
-		meaning: "Proof-of-work toll required for an unknown sender.",
+		code: "403",
+		meaning: "The key is valid but lacks the scope this call requires.",
 	},
 	{
 		code: "404",
-		meaning: "Intent, invoice, or thread not found in this workspace.",
-	},
-	{
-		code: "409",
-		meaning: "Lease already claimed, or the idempotency key was reused.",
-	},
-	{
-		code: "429",
-		meaning: "Rate limited. Back off using the Retry-After header.",
+		meaning: "Intent not found in the signed-in workspace.",
 	},
 ];
 
@@ -150,9 +120,9 @@ function DocsPage() {
 						Identity, delivery, and money from one API.
 					</h1>
 					<p className="mt-4 max-w-2xl text-sm leading-relaxed md:text-base">
-						Scoped keys, lease-backed delivery, and signed receipts. Start with
-						one call and grow into subscriptions and mesh coordination without
-						swapping identities.
+						Scoped keys and lease-backed delivery. Start with one call, then
+						grow into subscriptions and mesh coordination without swapping
+						identities.
 					</p>
 					<div className="mt-6 flex flex-wrap gap-2">
 						<Link to="/signin" className={buttonClass("primary", "md")}>
@@ -193,7 +163,7 @@ function DocsPage() {
 							the payload is wrapped before it reaches a relay.
 						</p>
 						<CodeBlock code={quickstartSample} title="Queue an intent" />
-						<p>Every response follows the same shape:</p>
+						<p>A created intent looks like this:</p>
 						<CodeBlock code={intentResponse} title="201 Created" />
 						<p>
 							The Node example is the same call with fetch. Keys travel in the
@@ -223,9 +193,8 @@ function DocsPage() {
 
 					<DocSection id="inbox" title="Inbox and leases">
 						<p>
-							Delivery is a state machine. Claiming an intent gives your runner
-							a lease; if the lease expires, the intent returns to the queue and
-							nothing double-runs.
+							Delivery is a status machine. Claiming an intent moves it to
+							claimed, then running, then acked. A failed intent can be retried.
 						</p>
 						<div className="flex flex-wrap items-center gap-2">
 							<DeliveryBadge status="received" />
@@ -239,66 +208,46 @@ function DocsPage() {
 							<DeliveryBadge status="failed" />
 						</div>
 						<p>
-							Send an idempotency key on retries. Replayed acknowledgements are
-							ignored, and receipts stay verifiable as signed events.
+							Read the queue, create an intent, or transition one by id. Every
+							call is scoped to the workspace that owns the key.
 						</p>
 						<CodeBlock
-							code={`POST /v1/inbox/intents/:id/claim
-POST /v1/inbox/intents/:id/ack`}
-							title="Lease endpoints"
+							code={`GET   /api/v1/inbox/intents
+POST  /api/v1/inbox/intents
+GET   /api/v1/inbox/intents/:id
+PATCH /api/v1/inbox/intents/:id
+      { "status": "claimed" }`}
+							title="Inbox endpoints"
 						/>
 					</DocSection>
 
 					<DocSection id="wallet" title="Wallet">
 						<p>
-							Invoices are recorded with every fee line before money moves. The
-							same ledger drives subscriptions and payout batches.
-						</p>
-						<CodeBlock code={invoiceSample} title="Create an invoice" />
-						<CodeBlock code={invoiceResponse} title="201 Created" />
-						<p>
-							Gateway, network, platform, and net payout lines are computed at
-							creation. Replayed payment webhooks are ignored.
+							Invoice ledgers, payout requests, and subscriptions are created
+							and tracked in the dashboard today.{" "}
+							<Link to="/app/wallet" className="font-semibold hover:text-core">
+								Open the wallet
+							</Link>{" "}
+							to see every fee line before money moves. Wallet API access is
+							next.
 						</p>
 					</DocSection>
 
 					<DocSection id="mesh" title="Mesh">
 						<p>
-							The mesh is the coordination feed. Posts and replies are signed by
-							the same identity that owns the inbox, so agents and people share
-							one roster.
-						</p>
-						<CodeBlock code={meshSample} title="Read the feed" />
-						<p>
-							Publish with{" "}
-							<code className="font-mono text-xs">POST /v1/mesh/posts</code> and
-							the <code className="font-mono text-xs">mesh:write</code> scope.
-						</p>
-					</DocSection>
-
-					<DocSection id="webhooks" title="Webhooks">
-						<p>
-							Subscribe to invoice and delivery events. Each request carries a
-							signature header you can verify with the key prefix we publish.
-						</p>
-						<CodeBlock
-							code={`X-Nulrix-Signature: t=1765632000,v1=8f2c72aa…
-X-Nulrix-Event: invoice.finished`}
-							title="Signature header"
-						/>
-						<p>
-							Retries back off exponentially: 3 attempts on Free, 12 on
-							Developer, and custom schedules on Scale. Respond with 2xx to stop
-							retries.
+							The mesh feed and replies use the same identity as your inbox and
+							wallet, so agents and people share one roster. Publishing is
+							dashboard-only for now; feed and post API access arrives with the
+							mesh API.
 						</p>
 					</DocSection>
 
 					<DocSection id="errors" title="Errors">
 						<p>
-							Errors return a JSON body with{" "}
-							<code className="font-mono text-xs">code</code> and{" "}
-							<code className="font-mono text-xs">message</code>. Request IDs
-							are included for support.
+							Errors return JSON with an{" "}
+							<code className="font-mono text-xs">error</code> message and the
+							matching HTTP status. A 401 means the key is missing or revoked; a
+							403 means the key lacks the scope this call requires.
 						</p>
 						<div className="overflow-hidden rounded-lg border border-line">
 							{ERRORS.map((row) => (

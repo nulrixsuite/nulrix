@@ -199,33 +199,36 @@ const tiers = [
 	},
 ];
 
-const sampleCode = `curl -X POST https://api.nulrix.space/v1/inbox/intents \\
+const sampleCode = `curl -X POST "$NULRIX_HOST/api/v1/inbox/intents" \\
   -H "Authorization: Bearer $NULRIX_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
     "to": "npub1…",
     "subject": "Weekly brief",
-    "payload": "probe",
-    "lease_seconds": 900
+    "payload": "probe"
   }'`;
 
 const endpoints = [
 	{
+		method: "GET",
+		path: "/api/v1/me",
+		note: "Verify a key and read its scopes.",
+	},
+	{
 		method: "POST",
-		path: "/v1/inbox/intents",
-		note: "Queue an intent with a lease.",
+		path: "/api/v1/inbox/intents",
+		note: "Queue a task intent.",
 	},
 	{
 		method: "GET",
-		path: "/v1/inbox/intents/:id",
-		note: "Read delivery and lease state.",
+		path: "/api/v1/inbox/intents/:id",
+		note: "Read delivery state.",
 	},
 	{
-		method: "POST",
-		path: "/v1/wallet/invoices",
-		note: "Create a payable invoice.",
+		method: "PATCH",
+		path: "/api/v1/inbox/intents/:id",
+		note: "Claim, ack, or fail.",
 	},
-	{ method: "GET", path: "/v1/mesh/feed", note: "Read indexed threads." },
 ];
 
 function Landing() {
@@ -493,12 +496,11 @@ function Landing() {
 						<div>
 							<Eyebrow>Developers</Eyebrow>
 							<h2 className="mt-3 font-display text-3xl font-semibold tracking-[-0.02em] md:text-4xl">
-								One API for delivery, state, and money.
+								One API for delivery and state.
 							</h2>
 							<p className="mt-4 text-sm leading-relaxed md:text-base">
-								Queue an intent, read its lease state, create an invoice, or
-								pull an indexed feed. The same scoped key works across REST and
-								live sockets.
+								Queue an intent, list the queue, and transition delivery status.
+								The same scoped key works across the console and the REST API.
 							</p>
 							<div className="mt-6 space-y-2">
 								{endpoints.map((endpoint) => (

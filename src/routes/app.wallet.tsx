@@ -590,8 +590,8 @@ function PayoutPanel({
 				</Field>
 				<div className="rounded-lg border border-line bg-surface p-3 text-xs">
 					<div className="flex items-center justify-between">
-						<span>Network fee</span>
-						<span className="tabular-nums">$0.80</span>
+						<span>Deducted from</span>
+						<span className="font-semibold">settled invoice net</span>
 					</div>
 					<div className="mt-1.5 flex items-center justify-between">
 						<span>Settlement</span>

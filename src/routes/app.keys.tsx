@@ -326,7 +326,7 @@ function KeyPanel({
 					<RailMeta
 						rows={[
 							{ label: "Header", value: "Authorization: Bearer" },
-							{ label: "Rate limit", value: "600 req / min" },
+							{ label: "Base path", value: "/api/v1" },
 							{
 								label: "Revocation",
 								value: revoked ? "enforced" : "immediate",

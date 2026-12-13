@@ -373,8 +373,8 @@ function AgentPanel({ id, controls }: { id: string; controls: RailControls }) {
 					<RailMeta
 						rows={[
 							{ label: "Inbox", value: "shared with workspace" },
-							{ label: "Lease", value: "15 minutes" },
-							{ label: "Ack", value: "signed by agent key" },
+							{ label: "Claim window", value: "10 minutes" },
+							{ label: "Ack", value: "PATCH status via API" },
 						]}
 					/>
 				</RailSection>
