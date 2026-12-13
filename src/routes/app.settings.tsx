@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { CheckIcon, PlusIcon } from "../components/icons";
+import { CheckIcon, PlusIcon, ShieldIcon } from "../components/icons";
 import {
 	Badge,
 	Button,
@@ -15,6 +15,7 @@ import {
 	Textarea,
 	Toggle,
 } from "../components/ui";
+import { authClient } from "../lib/auth-client";
 import { useAppStore } from "../lib/store";
 import type { ThemePref } from "../lib/theme";
 import { useTheme } from "../lib/use-theme";
@@ -349,6 +350,15 @@ function SettingsPage() {
 					</Card>
 
 					<Card className="p-5">
+						<SectionHeader
+							title="Passkeys"
+							description="Sign in and confirm payouts with this device."
+							action={<ShieldIcon size={15} />}
+						/>
+						<PasskeyManager />
+					</Card>
+
+					<Card className="p-5">
 						<SectionHeader title="Security" />
 						<div className="mt-4 space-y-4">
 							<Toggle
@@ -424,4 +434,119 @@ function SettingsPage() {
 			</div>
 		</div>
 	);
+}
+
+function PasskeyManager() {
+	const { data: passkeys, isPending, refetch } = authClient.useListPasskeys();
+	const [name, setName] = useState("");
+	const [error, setError] = useState<string | null>(null);
+	const [busy, setBusy] = useState(false);
+	const supported =
+		typeof window !== "undefined" && "PublicKeyCredential" in window;
+
+	async function add(event: React.FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		setError(null);
+		setBusy(true);
+		try {
+			const result = await authClient.passkey.addPasskey({
+				name: name.trim() || undefined,
+			});
+			if (result.error) {
+				setError(result.error.message ?? "Could not register the passkey.");
+				return;
+			}
+			setName("");
+			await refetch();
+		} catch {
+			setError("Could not register the passkey on this device.");
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	async function remove(id: string) {
+		setError(null);
+		const result = await authClient.passkey.deletePasskey({ id });
+		if (result.error) {
+			setError(result.error.message ?? "Could not remove the passkey.");
+			return;
+		}
+		await refetch();
+	}
+
+	if (!supported) {
+		return (
+			<p className="mt-4 text-xs leading-relaxed">
+				This browser does not support passkeys. Use a current browser over HTTPS
+				to register one.
+			</p>
+		);
+	}
+
+	return (
+		<div className="mt-4 space-y-3">
+			{isPending ? (
+				<p className="text-xs">Loading passkeys…</p>
+			) : passkeys && passkeys.length > 0 ? (
+				<ul className="divide-y divide-line rounded-lg border border-line">
+					{passkeys.map((passkey) => (
+						<li
+							key={passkey.id}
+							className="flex items-center gap-3 px-3 py-2.5"
+						>
+							<div className="min-w-0 flex-1">
+								<p className="truncate text-sm font-medium">
+									{passkey.name ?? "Passkey"}
+								</p>
+								<p className="mt-0.5 text-xs">
+									Added {formatDate(passkey.createdAt)}
+								</p>
+							</div>
+							<button
+								type="button"
+								onClick={() => void remove(passkey.id)}
+								className="shrink-0 text-xs font-medium hover:text-danger"
+							>
+								Remove
+							</button>
+						</li>
+					))}
+				</ul>
+			) : (
+				<p className="text-xs leading-relaxed">
+					No passkeys yet. Register this device to sign in without a password.
+				</p>
+			)}
+			<form onSubmit={add} className="flex items-center gap-2">
+				<Input
+					value={name}
+					onChange={(event) => setName(event.target.value)}
+					placeholder="Device name"
+					aria-label="Passkey name"
+					className="h-8 text-xs"
+				/>
+				<Button type="submit" size="sm" variant="secondary" disabled={busy}>
+					<PlusIcon size={14} />
+					{busy ? "Waiting…" : "Add"}
+				</Button>
+			</form>
+			{error && (
+				<p className="rounded-md border border-danger bg-surface px-3 py-2 text-xs">
+					{error}
+				</p>
+			)}
+		</div>
+	);
+}
+
+function formatDate(value: Date | string | undefined) {
+	if (!value) return "just now";
+	const date = value instanceof Date ? value : new Date(value);
+	if (Number.isNaN(date.getTime())) return "recently";
+	return date.toLocaleDateString(undefined, {
+		month: "short",
+		day: "numeric",
+		year: "numeric",
+	});
 }

@@ -1,3 +1,4 @@
+import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "./db";
@@ -7,6 +8,7 @@ import { schema } from "./schema";
 let instance: ReturnType<typeof createAuth> | null = null;
 
 function createAuth() {
+	const host = new URL(env.betterAuthUrl);
 	return betterAuth({
 		appName: "Nulrix",
 		baseURL: env.betterAuthUrl,
@@ -23,6 +25,13 @@ function createAuth() {
 			updateAge: 60 * 60 * 8,
 			cookieCache: { enabled: true, maxAge: 60 * 5 },
 		},
+		plugins: [
+			passkey({
+				rpID: host.hostname,
+				rpName: "Nulrix",
+				origin: host.origin,
+			}),
+		],
 		trustedOrigins: [
 			env.betterAuthUrl,
 			"http://localhost:3000",

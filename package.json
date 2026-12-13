@@ -19,6 +19,7 @@
     "check": "biome check"
   },
   "dependencies": {
+    "@better-auth/passkey": "^1.7.30",
     "@libsql/client": "^0.18.0",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/react-devtools": "0.10.15",

@@ -41,6 +41,23 @@ function SignInPage() {
 		navigate({ to: redirect });
 	}
 
+	async function passkeySignIn() {
+		setError(null);
+		setPending(true);
+		try {
+			const result = await authClient.signIn.passkey();
+			if (result.error) {
+				setError(result.error.message ?? "Could not sign in with a passkey.");
+				return;
+			}
+			navigate({ to: redirect });
+		} catch {
+			setError("Passkey sign-in was cancelled or is not available here.");
+		} finally {
+			setPending(false);
+		}
+	}
+
 	return (
 		<div className="flex min-h-dvh flex-col">
 			<header className="border-b border-line bg-panel">
@@ -131,9 +148,20 @@ function SignInPage() {
 						<span className="h-px flex-1 bg-line-soft" />
 					</div>
 
+					<Button
+						type="button"
+						variant="secondary"
+						className="w-full"
+						disabled={pending}
+						onClick={() => void passkeySignIn()}
+					>
+						<KeyIcon size={14} />
+						Sign in with a passkey
+					</Button>
+
 					<Link
 						to="/signup"
-						className="flex h-10 w-full items-center justify-center rounded-md border border-line text-sm font-medium hover:bg-raised"
+						className="mt-2 flex h-10 w-full items-center justify-center rounded-md border border-line text-sm font-medium hover:bg-raised"
 					>
 						Create an account
 					</Link>
