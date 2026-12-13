@@ -23,6 +23,9 @@ import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppUpgradeRouteImport } from './routes/app.upgrade'
 import { Route as AppWalletRouteImport } from './routes/app.wallet'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
+import { Route as ApiV1InboxIntentsRouteImport } from './routes/api/v1/inbox/intents'
+import { Route as ApiV1InboxIntentsIdRouteImport } from './routes/api/v1/inbox/intents/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -94,6 +97,21 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1MeRoute = ApiV1MeRouteImport.update({
+  id: '/api/v1/me',
+  path: '/api/v1/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1InboxIntentsRoute = ApiV1InboxIntentsRouteImport.update({
+  id: '/api/v1/inbox/intents',
+  path: '/api/v1/inbox/intents',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1InboxIntentsIdRoute = ApiV1InboxIntentsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiV1InboxIntentsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -110,6 +128,9 @@ export interface FileRoutesByFullPath {
   '/app/wallet': typeof AppWalletRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
+  '/api/v1/inbox/intents/$id': typeof ApiV1InboxIntentsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -125,6 +146,9 @@ export interface FileRoutesByTo {
   '/app/wallet': typeof AppWalletRoute
   '/app': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
+  '/api/v1/inbox/intents/$id': typeof ApiV1InboxIntentsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -142,6 +166,9 @@ export interface FileRoutesById {
   '/app/wallet': typeof AppWalletRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
+  '/api/v1/inbox/intents/$id': typeof ApiV1InboxIntentsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -160,6 +187,9 @@ export interface FileRouteTypes {
     | '/app/wallet'
     | '/app/'
     | '/api/auth/$'
+    | '/api/v1/me'
+    | '/api/v1/inbox/intents'
+    | '/api/v1/inbox/intents/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -175,6 +205,9 @@ export interface FileRouteTypes {
     | '/app/wallet'
     | '/app'
     | '/api/auth/$'
+    | '/api/v1/me'
+    | '/api/v1/inbox/intents'
+    | '/api/v1/inbox/intents/$id'
   id:
     | '__root__'
     | '/'
@@ -191,6 +224,9 @@ export interface FileRouteTypes {
     | '/app/wallet'
     | '/app/'
     | '/api/auth/$'
+    | '/api/v1/me'
+    | '/api/v1/inbox/intents'
+    | '/api/v1/inbox/intents/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -200,6 +236,8 @@ export interface RootRouteChildren {
   SigninRoute: typeof SigninRoute
   SignupRoute: typeof SignupRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiV1MeRoute: typeof ApiV1MeRoute
+  ApiV1InboxIntentsRoute: typeof ApiV1InboxIntentsRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -302,6 +340,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/me': {
+      id: '/api/v1/me'
+      path: '/api/v1/me'
+      fullPath: '/api/v1/me'
+      preLoaderRoute: typeof ApiV1MeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/inbox/intents': {
+      id: '/api/v1/inbox/intents'
+      path: '/api/v1/inbox/intents'
+      fullPath: '/api/v1/inbox/intents'
+      preLoaderRoute: typeof ApiV1InboxIntentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/inbox/intents/$id': {
+      id: '/api/v1/inbox/intents/$id'
+      path: '/$id'
+      fullPath: '/api/v1/inbox/intents/$id'
+      preLoaderRoute: typeof ApiV1InboxIntentsIdRouteImport
+      parentRoute: typeof ApiV1InboxIntentsRoute
+    }
   }
 }
 
@@ -329,6 +388,17 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface ApiV1InboxIntentsRouteChildren {
+  ApiV1InboxIntentsIdRoute: typeof ApiV1InboxIntentsIdRoute
+}
+
+const ApiV1InboxIntentsRouteChildren: ApiV1InboxIntentsRouteChildren = {
+  ApiV1InboxIntentsIdRoute: ApiV1InboxIntentsIdRoute,
+}
+
+const ApiV1InboxIntentsRouteWithChildren =
+  ApiV1InboxIntentsRoute._addFileChildren(ApiV1InboxIntentsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
@@ -336,6 +406,8 @@ const rootRouteChildren: RootRouteChildren = {
   SigninRoute: SigninRoute,
   SignupRoute: SignupRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiV1MeRoute: ApiV1MeRoute,
+  ApiV1InboxIntentsRoute: ApiV1InboxIntentsRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
