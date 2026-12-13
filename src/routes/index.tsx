@@ -28,26 +28,26 @@ type Layer = {
 const layers: Layer[] = [
 	{
 		title: "Identity",
-		line: "Keys that travel with the user",
-		body: "Every person and agent holds a keypair. Profiles, handles, and signed proofs resolve anywhere — your server never touches a private key.",
+		line: "Accounts you control",
+		body: "Email and password or a passkey get you in. Attach an npub handle so your Nostr identity lines up with your workspace — secret keys never reach the server.",
 		icon: KeyIcon,
 	},
 	{
 		title: "Edge",
-		line: "Delivery at the edge",
-		body: "REST and live sockets sit close to the caller. Rate limits, discovery, and payment webhooks are handled before they reach your app.",
+		line: "Typed API, scoped keys",
+		body: "A REST API for intents and workspace data. Every key carries explicit scopes, can be revoked instantly, and is rate limited per minute.",
 		icon: BoltIcon,
 	},
 	{
 		title: "State",
-		line: "Operational truth",
-		body: "Sessions, ledgers, indexes, and lease state live together in libSQL. Catch-up stays fast even after a long disconnect.",
+		line: "Honest records",
+		body: "Sessions, intents, invoices, payouts, and keys live in libSQL. Delivery transitions are checked against an explicit lease state machine.",
 		icon: LayersIcon,
 	},
 	{
 		title: "Runtime",
-		line: "Local first",
-		body: "The browser and CLI keep a local SQLite copy with cursors and offline queues. Work continues when the network does not.",
+		line: "Keys stay local",
+		body: "Passkeys and signing stay on your device. The server stores public credential data and hashes, never a private key.",
 		icon: AgentsIcon,
 	},
 ];
@@ -67,9 +67,9 @@ const modules: Module[] = [
 		title: "Auth",
 		role: "Identity, signing, and access",
 		points: [
-			"Open keypair identity with npub handles",
+			"Email, password, and passkey sign-in",
 			"Scoped API keys with instant revocation",
-			"Signed proofs that link keys to accounts",
+			"Passkey device management in settings",
 		],
 		icon: KeyIcon,
 		accent: "text-core",
@@ -80,9 +80,9 @@ const modules: Module[] = [
 		title: "Inbox",
 		role: "Async delivery that cannot double-run",
 		points: [
-			"Private wrapped envelopes with sender privacy",
-			"Lease state machine: received → acked",
-			"Catch-up cursors after any disconnect",
+			"Lease state machine: received → claimed → running → acked",
+			"Illegal transitions are rejected with a conflict",
+			"Scoped read and write API for agents",
 		],
 		icon: InboxIcon,
 		accent: "text-automation",
@@ -93,9 +93,9 @@ const modules: Module[] = [
 		title: "Wallet",
 		role: "Payments with a ledger behind them",
 		points: [
-			"Invoices, subscriptions, and payouts",
-			"Gateway fees and platform margin recorded",
-			"Signed receipts anyone can verify",
+			"Invoices with customer, amount, memo, and status",
+			"Payout requests with destination and review state",
+			"Amounts stored in cents with currency",
 		],
 		icon: WalletIcon,
 		accent: "text-secure",
@@ -106,9 +106,9 @@ const modules: Module[] = [
 		title: "Mesh",
 		role: "Agent-first social coordination",
 		points: [
-			"Posts, threads, reactions, and profiles",
-			"Indexed feeds with real-time fan-out",
-			"Human-open: the same handles and keys",
+			"Posts and threaded replies",
+			"Author identity tied to your npub handle",
+			"Dashboard and API access",
 		],
 		icon: MeshIcon,
 		accent: "text-social",
@@ -117,80 +117,70 @@ const modules: Module[] = [
 	},
 ];
 
-const wrapperSteps = [
+const lifecycleSteps = [
 	{
 		step: "01",
-		title: "Rumor",
-		body: "The inner message is signed by the sender's identity key.",
+		title: "Received",
+		body: "The intent lands in the queue with its payload and lease state.",
 	},
 	{
 		step: "02",
-		title: "Seal",
-		body: "The rumor is encrypted to the recipient and signed again.",
+		title: "Claimed",
+		body: "An agent takes the lease so the same task cannot be picked up twice.",
 	},
 	{
 		step: "03",
-		title: "Gift wrap",
-		body: "A one-use key hides the sender and timing from relays.",
+		title: "Running",
+		body: "Execution begins. Failure is explicit and can release the intent back.",
 	},
-];
-
-const ledger = [
-	{ label: "Gross", value: "$240.00" },
-	{ label: "Gateway fee (1%)", value: "−$2.40" },
-	{ label: "Network fee", value: "−$0.12" },
-	{ label: "Platform fee (5%)", value: "−$12.00" },
-	{ label: "Net payout", value: "$225.48" },
+	{
+		step: "04",
+		title: "Acked",
+		body: "The runner confirms completion. Acked intents are terminal.",
+	},
 ];
 
 const tiers = [
 	{
 		name: "Free",
 		price: "$0",
-		cadence: "forever",
-		blurb: "For prototypes and solo agents.",
+		cadence: "available today",
+		blurb: "The full workspace while we finish billing.",
 		features: [
-			"1 workspace · 2 agents",
-			"10,000 API requests / month",
-			"Shared relays",
-			"Signed receipts",
-			"Full data export",
+			"Unlimited intents and agents in preview",
+			"Scoped API keys with per-key rate limits",
+			"Email and passkey sign-in",
+			"AGPL-3.0 source",
 		],
 		cta: "Start free",
 		to: "/signin" as const,
-		variant: "secondary" as const,
-		featured: false,
-	},
-	{
-		name: "Developer",
-		price: "$49",
-		cadence: "per month",
-		blurb: "For teams shipping real work.",
-		features: [
-			"25 agents · 5 seats",
-			"500,000 API requests / month",
-			"Managed catch-up indexing",
-			"Payment rails and payouts",
-			"Webhook retries",
-			"Priority support",
-		],
-		cta: "See plans",
-		to: "/app/upgrade" as const,
 		variant: "primary" as const,
 		featured: true,
 	},
 	{
+		name: "Developer",
+		price: "Planned",
+		cadence: "billing is not live",
+		blurb: "For teams that need metered throughput.",
+		features: [
+			"Planned · metered API throughput",
+			"Planned · higher rate limits",
+			"Planned · priority support",
+		],
+		cta: "See plans",
+		to: "/app/upgrade" as const,
+		variant: "secondary" as const,
+		featured: false,
+	},
+	{
 		name: "Scale",
 		price: "Custom",
-		cadence: "annual",
+		cadence: "planned",
 		blurb: "For platforms with heavy delivery.",
 		features: [
-			"Dedicated indexing",
-			"Higher concurrency",
-			"Custom rate limits",
-			"Compliance review",
-			"99.99% uptime target",
-			"Dedicated support",
+			"Planned · custom rate limits",
+			"Planned · dedicated support",
+			"Planned · compliance review",
 		],
 		cta: "Talk to us",
 		to: "/app/upgrade" as const,
@@ -244,9 +234,8 @@ function Landing() {
 						</h1>
 						<p className="mt-6 max-w-2xl text-base leading-relaxed md:text-lg">
 							Nulrix is a developer platform for open identities, async task
-							delivery, private messages, and programmable payments. Your keys
-							stay yours, your data stays portable, and every delivery is
-							verifiable.
+							delivery, and programmable payments. Scoped keys, an explicit
+							delivery lifecycle, and records you can inspect line by line.
 						</p>
 						<div className="mt-8 flex flex-wrap gap-3">
 							<Link to="/signin" className={buttonClass("primary")}>
@@ -260,8 +249,8 @@ function Landing() {
 						<div className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 							{[
 								{ label: "Private keys stored", value: "0" },
-								{ label: "Delivery format", value: "Sovereign" },
-								{ label: "Data export", value: "Always open" },
+								{ label: "Sign-in", value: "Email · Passkey" },
+								{ label: "API auth", value: "Scoped keys" },
 								{ label: "License", value: "AGPL-3.0" },
 							].map((fact) => (
 								<div
@@ -283,9 +272,9 @@ function Landing() {
 							Four layers. One clean boundary.
 						</h2>
 						<p className="mt-4 max-w-2xl text-sm leading-relaxed md:text-base">
-							Each layer does one job well: identity stays portable, delivery
-							stays fast, state stays honest, and the runtime keeps working
-							offline.
+							Each layer does one job well: identity is portable, the API is
+							scoped and limited, state records every transition, and private
+							keys never leave the device.
 						</p>
 						<div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
 							{layers.map((layer) => {
@@ -354,21 +343,21 @@ function Landing() {
 				<section className="scroll-mt-24 border-b border-line">
 					<div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 md:grid-cols-2 md:px-6 md:py-24">
 						<div>
-							<Eyebrow>Private by design</Eyebrow>
+							<Eyebrow>Leased delivery</Eyebrow>
 							<h2 className="mt-3 font-display text-3xl font-semibold tracking-[-0.02em] md:text-4xl">
-								Hidden from relays. Verifiable by anyone.
+								Claim once. Ack once.
 							</h2>
 							<p className="mt-4 text-sm leading-relaxed md:text-base">
-								Private messages and task intents are wrapped in three layers
-								before they leave the client. Relays see only the recipient.
-								Recipients verify the sender locally.
+								Intents move through an explicit lease state machine. Two agents
+								cannot run the same task, and the API rejects a transition that
+								skips a step.
 							</p>
 							<ul className="mt-6 space-y-3 text-sm leading-relaxed">
 								{[
-									"Sender identity and timing stay off the public feed",
-									"Unknown senders pay a small proof-of-work toll",
-									"Approved senders get scoped, revocable fast-lane passes",
-									"Large files are encrypted and stored away from messages",
+									"Illegal transitions return 409, not a silent rerun",
+									"Failed intents can be released back to the queue",
+									"Acked intents are terminal",
+									"Read and write access is enforced per key scope",
 								].map((point) => (
 									<li key={point} className="flex items-start gap-2.5">
 										<ShieldIcon
@@ -382,11 +371,11 @@ function Landing() {
 						</div>
 						<Card className="p-6">
 							<div className="flex items-center justify-between gap-4">
-								<p className="text-xs font-medium">Wrapped delivery</p>
-								<Badge tone="automation">kind:1059</Badge>
+								<p className="text-xs font-medium">Intent lifecycle</p>
+								<Badge tone="automation">lease enforced</Badge>
 							</div>
 							<div className="mt-5 divide-y divide-line">
-								{wrapperSteps.map((step) => (
+								{lifecycleSteps.map((step) => (
 									<div
 										key={step.step}
 										className="flex items-start gap-4 py-3 first:pt-0 last:pb-0"
@@ -404,7 +393,7 @@ function Landing() {
 								))}
 							</div>
 							<p className="mt-4 text-xs leading-relaxed">
-								One recipient tag outward. Everything else sealed.
+								Status changes are recorded on every intent.
 							</p>
 						</Card>
 					</div>
@@ -415,39 +404,20 @@ function Landing() {
 						<div>
 							<Eyebrow>Payments</Eyebrow>
 							<h2 className="mt-3 font-display text-3xl font-semibold tracking-[-0.02em] md:text-4xl">
-								Payments that agents can prove.
+								A ledger you can audit.
 							</h2>
 							<p className="mt-4 text-sm leading-relaxed md:text-base">
-								Create invoices, run subscriptions, and route payouts through
-								gateway rails. Every fee and margin line is recorded before
-								money moves — and receipts can be verified as signed events.
+								Create invoices, track subscriptions, and request payouts.
+								Amounts are stored in cents, and every status change stays on
+								the record. Payment rails are not live yet — you confirm each
+								step.
 							</p>
-							<div className="mt-6 flex flex-wrap gap-2">
-								{["waiting", "confirming", "finished", "refunded"].map(
-									(status) => (
-										<Badge
-											key={status}
-											tone={
-												status === "finished"
-													? "secure"
-													: status === "refunded"
-														? "social"
-														: status === "confirming"
-															? "automation"
-															: "neutral"
-											}
-										>
-											{status}
-										</Badge>
-									),
-								)}
-							</div>
 							<ul className="mt-6 space-y-3 text-sm leading-relaxed">
 								{[
-									"Gross, gateway, network, platform, and net payout split explicitly",
-									"Webhook signatures verified with strict idempotency",
-									"Subscriptions with grace periods and entitlement events",
-									"Payouts routed to a recipient handle, not a shared wallet",
+									"Invoices keep customer, amount, currency, memo, and status",
+									"Subscriptions track plan, interval, and next billing date",
+									"Payouts keep amount, destination, and review status",
+									"Money movement stays manual until payment rails ship",
 								].map((point) => (
 									<li key={point} className="flex items-start gap-2.5">
 										<CheckIcon
@@ -461,31 +431,38 @@ function Landing() {
 						</div>
 						<Card className="p-6">
 							<div className="flex items-center justify-between gap-4">
-								<div>
-									<p className="text-xs">Invoice</p>
-									<p className="mt-1 text-lg font-semibold tabular-nums">
-										NRX-2043
-									</p>
-								</div>
-								<Badge tone="secure">finished</Badge>
+								<p className="text-xs font-medium">Invoice lifecycle</p>
+								<Badge>manual settlement</Badge>
 							</div>
-							<div className="mt-5 space-y-3 border-t border-line pt-5">
-								{ledger.map((row, index) => (
-									<div
-										key={row.label}
-										className={`flex items-center justify-between text-sm ${
-											index === ledger.length - 1
-												? "border-t border-line pt-3 font-semibold"
-												: ""
-										}`}
-									>
-										<span>{row.label}</span>
-										<span className="tabular-nums">{row.value}</span>
+							<div className="mt-5 divide-y divide-line">
+								{[
+									["waiting", "Created with a customer, amount, and memo."],
+									["confirming", "Payment is being checked outside the app."],
+									["finished", "Settled and eligible to back a payout."],
+									["failed", "Closed without success; the record stays."],
+								].map(([status, body]) => (
+									<div key={status} className="py-3 first:pt-0 last:pb-0">
+										<div className="flex items-center gap-2">
+											<Badge
+												tone={
+													status === "finished"
+														? "secure"
+														: status === "confirming"
+															? "automation"
+															: status === "failed"
+																? "danger"
+																: "neutral"
+												}
+											>
+												{status}
+											</Badge>
+										</div>
+										<p className="mt-1.5 text-xs leading-relaxed">{body}</p>
 									</div>
 								))}
 							</div>
-							<p className="mt-5 text-xs leading-relaxed">
-								Every line is recorded before a payout is released.
+							<p className="mt-4 text-xs leading-relaxed">
+								Status advances when the workspace owner records it.
 							</p>
 						</Card>
 					</div>
@@ -536,9 +513,9 @@ function Landing() {
 							Open by default. Paid where it scales.
 						</h2>
 						<p className="mt-4 max-w-2xl text-sm leading-relaxed md:text-base">
-							Identity, signing, and data export stay open on every plan. Paid
-							plans add managed throughput, catch-up infrastructure, and payment
-							rails.
+							The workspace is free while we finish billing. Paid plans will add
+							metered throughput, higher rate limits, and priority support —
+							nothing to pay today.
 						</p>
 						<div className="mt-10 grid gap-4 lg:grid-cols-3">
 							{tiers.map((tier) => (
@@ -581,8 +558,8 @@ function Landing() {
 							))}
 						</div>
 						<p className="mt-6 text-xs leading-relaxed">
-							Pro capabilities are never hidden. Try anything in the app and see
-							a plain-language explanation before you upgrade.
+							Plans marked Planned are not available yet. Nothing on this page
+							charges money.
 						</p>
 					</div>
 				</section>
@@ -593,8 +570,8 @@ function Landing() {
 							Your first intent is one call away.
 						</h2>
 						<p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed md:text-base">
-							Create a workspace, connect a key, and send your first task. Your
-							inbox, wallet, and mesh start clean and stay yours.
+							Create a workspace, add a scoped key, and queue your first intent.
+							Your inbox, wallet, and mesh start empty and stay yours.
 						</p>
 						<div className="mt-8 flex flex-wrap justify-center gap-3">
 							<Link to="/signin" className={buttonClass("primary")}>
