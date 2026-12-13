@@ -32,6 +32,41 @@ const csrf = createCsrfMiddleware({
 		}),
 });
 
+const requestLog = createMiddleware({ type: "request" }).server(
+	async ({ request, pathname, handlerType, next }) => {
+		if (handlerType !== "serverFn" && !pathname.startsWith("/api/")) {
+			return next();
+		}
+		const started = performance.now();
+		try {
+			const result = await next();
+			console.log(
+				JSON.stringify({
+					level: "info",
+					msg: "request",
+					method: request.method,
+					path: pathname,
+					status: result.response.status,
+					ms: Math.round(performance.now() - started),
+				}),
+			);
+			return result;
+		} catch (error) {
+			console.log(
+				JSON.stringify({
+					level: "error",
+					msg: "request_failed",
+					method: request.method,
+					path: pathname,
+					status: 500,
+					ms: Math.round(performance.now() - started),
+				}),
+			);
+			throw error;
+		}
+	},
+);
+
 export const startInstance = createStart(() => ({
-	requestMiddleware: [securityHeaders, csrf],
+	requestMiddleware: [requestLog, securityHeaders, csrf],
 }));
