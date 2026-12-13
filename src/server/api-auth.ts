@@ -14,18 +14,56 @@ export type ApiCaller = {
 	scopes: Scope[];
 };
 
-export function json(data: unknown, status = 200) {
+export function json(
+	data: unknown,
+	status = 200,
+	headers: Record<string, string> = {},
+) {
 	return new Response(JSON.stringify(data), {
 		status,
 		headers: {
 			"content-type": "application/json; charset=utf-8",
 			"cache-control": "no-store",
+			...headers,
 		},
 	});
 }
 
-export function apiError(message: string, status: number) {
-	return json({ error: message }, status);
+export function apiError(
+	message: string,
+	status: number,
+	headers: Record<string, string> = {},
+) {
+	return json({ error: message }, status, headers);
+}
+
+const RATE_WINDOW_MS = 60_000;
+const RATE_LIMIT = 120;
+const LAST_USED_THROTTLE_MS = 60_000;
+const buckets = new Map<string, { count: number; resetAt: number }>();
+
+function takeToken(keyId: string) {
+	const now = Date.now();
+	if (buckets.size > 10_000) {
+		for (const [id, entry] of buckets) {
+			if (entry.resetAt <= now) buckets.delete(id);
+		}
+	}
+	const bucket = buckets.get(keyId);
+	if (!bucket || bucket.resetAt <= now) {
+		const resetAt = now + RATE_WINDOW_MS;
+		buckets.set(keyId, { count: 1, resetAt });
+		return { ok: true as const, remaining: RATE_LIMIT - 1, resetAt };
+	}
+	if (bucket.count >= RATE_LIMIT) {
+		return { ok: false as const, remaining: 0, resetAt: bucket.resetAt };
+	}
+	bucket.count += 1;
+	return {
+		ok: true as const,
+		remaining: RATE_LIMIT - bucket.count,
+		resetAt: bucket.resetAt,
+	};
 }
 
 function parseScopes(value: string): Scope[] {
@@ -59,6 +97,19 @@ export async function authenticate(
 	if (scope && !scopes.includes(scope)) {
 		return apiError(`This key is missing the ${scope} scope.`, 403);
 	}
+	const limit = takeToken(key.id);
+	if (!limit.ok) {
+		const retryAfter = Math.max(
+			1,
+			Math.ceil((limit.resetAt - Date.now()) / 1000),
+		);
+		return apiError("Rate limit exceeded. Retry shortly.", 429, {
+			"retry-after": String(retryAfter),
+			"ratelimit-limit": String(RATE_LIMIT),
+			"ratelimit-remaining": "0",
+			"ratelimit-reset": String(retryAfter),
+		});
+	}
 	const [account] = await db
 		.select({ id: user.id, name: user.name, email: user.email })
 		.from(user)
@@ -72,10 +123,13 @@ export async function authenticate(
 		.from(profile)
 		.where(eq(profile.userId, key.userId))
 		.limit(1);
-	await db
-		.update(apiKey)
-		.set({ lastUsedAt: new Date(), updatedAt: new Date() })
-		.where(eq(apiKey.id, key.id));
+	const lastUsed = key.lastUsedAt?.getTime() ?? 0;
+	if (Date.now() - lastUsed > LAST_USED_THROTTLE_MS) {
+		await db
+			.update(apiKey)
+			.set({ lastUsedAt: new Date(), updatedAt: new Date() })
+			.where(eq(apiKey.id, key.id));
+	}
 	return {
 		userId: account.id,
 		name: account.name,
