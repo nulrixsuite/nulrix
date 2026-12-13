@@ -23,7 +23,6 @@ import {
 	formatMoney,
 	type Invoice,
 	type InvoiceStatus,
-	invoiceBreakdown,
 } from "../lib/data";
 import { useAppStore } from "../lib/store";
 
@@ -40,11 +39,7 @@ function WalletPage() {
 		.filter((subscription) => subscription.status === "active")
 		.reduce((total, subscription) => total + subscription.amount, 0);
 	const balance = availableBalance(invoices, payouts);
-	const finished = invoices.filter((invoice) => invoice.status === "finished");
-	const fees = finished.reduce((total, invoice) => {
-		const breakdown = invoiceBreakdown(invoice);
-		return total + breakdown.gateway + breakdown.network + breakdown.platform;
-	}, 0);
+	const waiting = invoices.filter((invoice) => invoice.status === "waiting");
 
 	function openInvoice(id: string) {
 		open("invoice-detail", 560, (controls) => (
@@ -84,12 +79,12 @@ function WalletPage() {
 		{
 			label: "Available balance",
 			value: formatMoney(balance),
-			hint: "Settled invoice net",
+			hint: "Finished invoices minus requests",
 		},
 		{
-			label: "Fees recorded",
-			value: formatMoney(fees),
-			hint: "Gateway, network, and platform",
+			label: "Invoices",
+			value: String(invoices.length),
+			hint: `${waiting.length} waiting`,
 		},
 		{
 			label: "Recurring revenue",
@@ -107,7 +102,7 @@ function WalletPage() {
 		<div>
 			<PageHeader
 				title="Money that reconciles"
-				description="Invoices, subscriptions, and payouts with every fee line recorded before money moves."
+				description="Invoices, subscriptions, and payouts in one ledger. Settlement is manual until payment rails ship."
 				actions={
 					<Button size="sm" onClick={openNewInvoice}>
 						<PlusIcon size={15} />
@@ -297,6 +292,7 @@ function InvoicePanel({
 	controls: RailControls;
 }) {
 	const { invoices, setInvoiceStatus } = useAppStore();
+	const [error, setError] = useState<string | null>(null);
 	const invoice = invoices.find((entry) => entry.id === id);
 
 	if (!invoice) {
@@ -307,17 +303,18 @@ function InvoicePanel({
 		);
 	}
 
-	const breakdown = invoiceBreakdown(invoice);
-	const lines = [
-		{ label: "Gross", value: formatMoney(breakdown.gross) },
-		{ label: "Gateway fee (1%)", value: `−${formatMoney(breakdown.gateway)}` },
-		{ label: "Network fee", value: `−${formatMoney(breakdown.network)}` },
-		{
-			label: "Platform fee (5%)",
-			value: `−${formatMoney(breakdown.platform)}`,
-		},
-		{ label: "Net payout", value: formatMoney(breakdown.net) },
-	];
+	const invoiceId = invoice.id;
+
+	function move(next: InvoiceStatus) {
+		setError(null);
+		void setInvoiceStatus(invoiceId, next).catch((failure) => {
+			setError(
+				failure instanceof Error
+					? failure.message
+					: "Could not update the invoice.",
+			);
+		});
+	}
 
 	return (
 		<RailPanel
@@ -325,23 +322,24 @@ function InvoicePanel({
 			title={`Invoice ${invoice.id}`}
 			subtitle={invoice.customer}
 			footer={
-				<div className="flex items-center justify-between gap-2">
-					<CopyButton value={invoice.id} label="Copy id" />
-					{invoice.status === "waiting" && (
-						<Button
-							size="sm"
-							onClick={() => setInvoiceStatus(invoice.id, "confirming")}
-						>
-							Confirm payment
-						</Button>
-					)}
-					{invoice.status === "confirming" && (
-						<Button
-							size="sm"
-							onClick={() => setInvoiceStatus(invoice.id, "finished")}
-						>
-							Mark paid
-						</Button>
+				<div className="space-y-2">
+					<div className="flex items-center justify-between gap-2">
+						<CopyButton value={invoice.id} label="Copy id" />
+						{invoice.status === "waiting" && (
+							<Button size="sm" onClick={() => move("confirming")}>
+								Confirm payment
+							</Button>
+						)}
+						{invoice.status === "confirming" && (
+							<Button size="sm" onClick={() => move("finished")}>
+								Mark paid
+							</Button>
+						)}
+					</div>
+					{error && (
+						<p className="rounded-md border border-danger bg-surface px-3 py-2 text-xs">
+							{error}
+						</p>
 					)}
 				</div>
 			}
@@ -393,24 +391,30 @@ function InvoicePanel({
 					)}
 				</RailSection>
 
-				<RailSection title="Ledger">
-					<div className="space-y-2.5">
-						{lines.map((line, index) => (
-							<div
-								key={line.label}
-								className={cn(
-									"flex items-center justify-between gap-3 text-sm",
-									index === lines.length - 1 &&
-										"border-t border-line pt-2.5 font-semibold",
-								)}
-							>
-								<span>{line.label}</span>
-								<span className="tabular-nums">{line.value}</span>
-							</div>
-						))}
-					</div>
+				<RailSection title="Amount">
+					<RailMeta
+						rows={[
+							{
+								label: "Invoice total",
+								value: (
+									<span className="tabular-nums">
+										{formatMoney(invoice.amount)}
+									</span>
+								),
+							},
+							{
+								label: "Net to balance",
+								value: (
+									<span className="tabular-nums">
+										{formatMoney(invoice.amount)}
+									</span>
+								),
+							},
+						]}
+					/>
 					<p className="mt-3 text-xs leading-relaxed">
-						Invoice statuses advance manually: waiting → confirming → finished.
+						No fees are configured yet, so a finished invoice counts in full.
+						Statuses advance manually: waiting → confirming → finished.
 					</p>
 				</RailSection>
 
@@ -507,8 +511,8 @@ function NewInvoicePanel({
 					{pending ? "Creating…" : "Create invoice"}
 				</Button>
 				<p className="text-xs leading-relaxed">
-					Gateway, network, platform, and net payout lines are computed at
-					creation.
+					No fees are applied. The full amount counts toward your available
+					balance once the invoice is finished.
 				</p>
 			</form>
 		</RailPanel>

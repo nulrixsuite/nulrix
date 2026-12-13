@@ -75,6 +75,12 @@ function AgentsPage() {
 		));
 	}
 
+	function toggleStatus(id: string, next: AgentStatus) {
+		void setAgentStatus(id, next).catch(() =>
+			setNotice("Could not update the agent."),
+		);
+	}
+
 	function openRegister() {
 		open("agent-create", 560, (controls) => (
 			<NewAgentPanel
@@ -228,7 +234,7 @@ function AgentsPage() {
 										size="sm"
 										variant="ghost"
 										onClick={() =>
-											setAgentStatus(
+											toggleStatus(
 												agent.id,
 												agent.status === "active" ? "paused" : "active",
 											)
@@ -294,6 +300,7 @@ function ScopePicker({
 
 function AgentPanel({ id, controls }: { id: string; controls: RailControls }) {
 	const { agents, setAgentStatus, setAgentScopes } = useAppStore();
+	const [error, setError] = useState<string | null>(null);
 	const agent = agents.find((entry) => entry.id === id);
 
 	if (!agent) {
@@ -304,12 +311,30 @@ function AgentPanel({ id, controls }: { id: string; controls: RailControls }) {
 		);
 	}
 
+	const agentId = agent.id;
+	const nextStatus: AgentStatus =
+		agent.status === "active" ? "paused" : "active";
+
+	function fail(failure: unknown, fallback: string) {
+		setError(failure instanceof Error ? failure.message : fallback);
+	}
+
+	function toggleStatus() {
+		setError(null);
+		void setAgentStatus(agentId, nextStatus).catch((failure) =>
+			fail(failure, "Could not update the agent."),
+		);
+	}
+
 	function toggleScope(scope: Scope) {
 		if (!agent) return;
 		const next = agent.scopes.includes(scope)
 			? agent.scopes.filter((entry) => entry !== scope)
 			: [...agent.scopes, scope];
-		setAgentScopes(agent.id, next);
+		setError(null);
+		void setAgentScopes(agentId, next).catch((failure) =>
+			fail(failure, "Could not update scopes."),
+		);
 	}
 
 	return (
@@ -318,20 +343,22 @@ function AgentPanel({ id, controls }: { id: string; controls: RailControls }) {
 			title={agent.name}
 			subtitle={`${agent.status} · last seen ${agent.lastSeen}`}
 			footer={
-				<div className="flex items-center justify-between gap-2">
-					<CopyButton value={agent.npub} label="Copy npub" />
-					<Button
-						size="sm"
-						variant={agent.status === "active" ? "secondary" : "primary"}
-						onClick={() =>
-							setAgentStatus(
-								agent.id,
-								agent.status === "active" ? "paused" : "active",
-							)
-						}
-					>
-						{agent.status === "active" ? "Pause agent" : "Resume agent"}
-					</Button>
+				<div className="space-y-2">
+					<div className="flex items-center justify-between gap-2">
+						<CopyButton value={agent.npub} label="Copy npub" />
+						<Button
+							size="sm"
+							variant={agent.status === "active" ? "secondary" : "primary"}
+							onClick={toggleStatus}
+						>
+							{agent.status === "active" ? "Pause agent" : "Resume agent"}
+						</Button>
+					</div>
+					{error && (
+						<p className="rounded-md border border-danger bg-surface px-3 py-2 text-xs">
+							{error}
+						</p>
+					)}
 				</div>
 			}
 		>

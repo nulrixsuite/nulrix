@@ -171,19 +171,10 @@ export function formatNumber(value: number) {
 	return value.toLocaleString("en-US");
 }
 
-export function invoiceBreakdown(invoice: Invoice) {
-	const gross = invoice.amount;
-	const gateway = Number((gross * 0.01).toFixed(2));
-	const network = 0.12;
-	const platform = Number((gross * 0.05).toFixed(2));
-	const net = Number((gross - gateway - network - platform).toFixed(2));
-	return { gross, gateway, network, platform, net };
-}
-
 export function availableBalance(invoices: Invoice[], payouts: Payout[]) {
 	const finished = invoices
 		.filter((entry) => entry.status === "finished")
-		.reduce((total, entry) => total + invoiceBreakdown(entry).net, 0);
+		.reduce((total, entry) => total + entry.amount, 0);
 	const requested = payouts
 		.filter((entry) => entry.status === "requested")
 		.reduce((total, entry) => total + entry.amount, 0);

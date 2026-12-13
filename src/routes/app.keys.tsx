@@ -231,10 +231,11 @@ function KeyPanel({
 }: {
 	id: string;
 	controls: RailControls;
-	onRevoked: (id: string) => void;
+	onRevoked: (id: string) => Promise<unknown>;
 }) {
 	const { apiKeys } = useAppStore();
 	const [confirming, setConfirming] = useState(false);
+	const [error, setError] = useState<string | null>(null);
 	const key = apiKeys.find((entry) => entry.id === id);
 
 	if (!key) {
@@ -246,6 +247,21 @@ function KeyPanel({
 	}
 
 	const revoked = key.status === "revoked";
+	const keyId = key.id;
+
+	async function revoke() {
+		setError(null);
+		try {
+			await onRevoked(keyId);
+			setConfirming(false);
+		} catch (failure) {
+			setError(
+				failure instanceof Error
+					? failure.message
+					: "Could not revoke the key.",
+			);
+		}
+	}
 
 	return (
 		<RailPanel
@@ -253,44 +269,48 @@ function KeyPanel({
 			title={key.name}
 			subtitle={key.preview}
 			footer={
-				revoked ? (
-					<p className="text-xs leading-relaxed">
-						This key is revoked. It can no longer authenticate.
-					</p>
-				) : confirming ? (
-					<div className="flex items-center gap-2">
-						<Button
-							size="sm"
-							variant="secondary"
-							className="flex-1"
-							onClick={() => setConfirming(false)}
-						>
-							Cancel
-						</Button>
-						<Button
-							size="sm"
-							variant="danger"
-							className="flex-1"
-							onClick={() => {
-								onRevoked(key.id);
-								setConfirming(false);
-							}}
-						>
-							Confirm revoke
-						</Button>
-					</div>
-				) : (
-					<div className="flex items-center justify-between gap-2">
-						<CopyButton value={key.preview} label="Copy prefix" />
-						<Button
-							size="sm"
-							variant="secondary"
-							onClick={() => setConfirming(true)}
-						>
-							Revoke key
-						</Button>
-					</div>
-				)
+				<div className="space-y-2">
+					{revoked ? (
+						<p className="text-xs leading-relaxed">
+							This key is revoked. It can no longer authenticate.
+						</p>
+					) : confirming ? (
+						<div className="flex items-center gap-2">
+							<Button
+								size="sm"
+								variant="secondary"
+								className="flex-1"
+								onClick={() => setConfirming(false)}
+							>
+								Cancel
+							</Button>
+							<Button
+								size="sm"
+								variant="danger"
+								className="flex-1"
+								onClick={() => void revoke()}
+							>
+								Confirm revoke
+							</Button>
+						</div>
+					) : (
+						<div className="flex items-center justify-between gap-2">
+							<CopyButton value={key.preview} label="Copy prefix" />
+							<Button
+								size="sm"
+								variant="secondary"
+								onClick={() => setConfirming(true)}
+							>
+								Revoke key
+							</Button>
+						</div>
+					)}
+					{error && (
+						<p className="rounded-md border border-danger bg-surface px-3 py-2 text-xs">
+							{error}
+						</p>
+					)}
+				</div>
 			}
 		>
 			<div className="space-y-4">
