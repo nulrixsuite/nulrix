@@ -14,8 +14,9 @@ Run these and fix any failures:
 ```sh
 pnpm exec biome check --write src
 pnpm exec tsc --noEmit
-pnpm build
 ```
+
+Do not run `pnpm build` unless explicitly instructed. Shipping small commits is more important than local production builds.
 
 ## Project conventions
 
