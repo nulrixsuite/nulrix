@@ -9,6 +9,14 @@ let instance: ReturnType<typeof createAuth> | null = null;
 
 function createAuth() {
 	const host = new URL(env.betterAuthUrl);
+	if (
+		env.isProduction &&
+		host.protocol !== "https:" &&
+		host.hostname !== "localhost" &&
+		host.hostname !== "127.0.0.1"
+	) {
+		throw new Error("BETTER_AUTH_URL must use https in production.");
+	}
 	return betterAuth({
 		appName: "Nulrix",
 		baseURL: env.betterAuthUrl,
