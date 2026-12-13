@@ -25,6 +25,16 @@ function createAuth() {
 			updateAge: 60 * 60 * 8,
 			cookieCache: { enabled: true, maxAge: 60 * 5 },
 		},
+		rateLimit: {
+			enabled: env.isProduction,
+			window: 60,
+			max: 100,
+			customRules: {
+				"/sign-in/email": { window: 60, max: 10 },
+				"/sign-up/email": { window: 60, max: 5 },
+				"/passkey/verify-authentication": { window: 60, max: 20 },
+			},
+		},
 		plugins: [
 			passkey({
 				rpID: host.hostname,
