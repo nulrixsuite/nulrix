@@ -6,6 +6,22 @@ Web application built with [TanStack Start](https://tanstack.com/start) (React),
 
 - Node.js 22.12+
 - pnpm
+- Kylrix CLI, authenticated with `kylrix login`
+
+## Environment
+
+Project secrets live in a Kylrix vault bundle. `.env.local` holds only
+`SECRETS_ID=...`; every script that needs secrets runs under
+`kylrix env run -- <command>`, which decrypts the bundle into the child
+process without writing values to disk. `pnpm dev` already does this.
+
+Use `pnpm env:pull` when you need a plaintext `.env` locally (gitignored), and
+`pnpm env:push` to rewrite `.env` back to names plus the `SECRETS_ID`
+reference. The CLI key is `SECRETS_ID`; `.env.local` may also carry
+`SECRET_ID` for tooling that expects the shorter name.
+
+The checked-in `.env.example` lists the bundle's variable names. The Turso URI
+key is spelled `TURSO_DATABSE_URI` in the existing bundle.
 
 ## Development
 
@@ -23,16 +39,19 @@ pnpm dev        # http://localhost:3000
 | `pnpm preview`  | Preview the production build      |
 | `pnpm db:migrate` | Apply pending migrations        |
 | `pnpm db:generate` | Generate a migration from schema changes |
+| `pnpm env:pull` | Write a plaintext `.env` from the Kylrix bundle |
+| `pnpm env:push` | Push `.env` to Kylrix and rewrite it to names only |
 | `pnpm lint`     | Lint with Biome                   |
 | `pnpm format`   | Format with Biome                 |
 | `pnpm check`    | Run Biome lint and format checks  |
 
 ## Production
 
-1. Copy `.env.example` and set:
+1. Provide:
+   - `TURSO_DATABSE_URI` / `TURSO_DATABASE_TOKEN` — the libSQL database and
+     its auth token.
    - `BETTER_AUTH_SECRET` — 32+ random bytes for session signing.
    - `BETTER_AUTH_URL` — the public HTTPS origin (passkeys bind to this host).
-   - `DATABASE_URL` — a libSQL/Turso URL; `DATABASE_AUTH_TOKEN` when hosted.
 2. `pnpm install && pnpm build`
 3. `pnpm db:migrate`
 4. Run `node dist/server/server.js` behind TLS and point health checks at

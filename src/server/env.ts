@@ -7,8 +7,12 @@ try {
 export const env = {
 	betterAuthSecret: process.env.BETTER_AUTH_SECRET ?? "",
 	betterAuthUrl: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
-	databaseUrl: process.env.DATABASE_URL ?? "file:.data/nulrix.db",
-	databaseAuthToken: process.env.DATABASE_AUTH_TOKEN,
+	databaseUrl:
+		process.env.TURSO_DATABSE_URI ??
+		process.env.DATABASE_URL ??
+		"file:.data/nulrix.db",
+	databaseAuthToken:
+		process.env.TURSO_DATABASE_TOKEN ?? process.env.DATABASE_AUTH_TOKEN,
 	isProduction: process.env.NODE_ENV === "production",
 };
 
