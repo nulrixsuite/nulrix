@@ -154,7 +154,7 @@ export const intent = sqliteTable(
 		senderNpub: text("sender_npub").notNull().default(""),
 		recipientNpub: text("recipient_npub").notNull().default(""),
 		preview: text("preview").notNull().default(""),
-		kind: text("kind").notNull().default("kind:1059"),
+		kind: text("kind").notNull().default("intent"),
 		size: text("size").notNull().default("0 B"),
 		payload: text("payload").notNull().default("{}"),
 		status: text("status").notNull().default("received"),

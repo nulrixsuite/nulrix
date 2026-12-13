@@ -221,9 +221,9 @@ export function leaseFor(status: DeliveryStatus) {
 		case "received":
 			return "claimable";
 		case "claimed":
-			return "expires in 10m";
+			return "held";
 		case "running":
-			return "expires in 5m";
+			return "held";
 		case "acked":
 			return "settled";
 		case "failed":
