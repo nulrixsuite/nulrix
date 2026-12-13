@@ -1,7 +1,24 @@
 import { randomUUID } from "node:crypto";
-import { formatRelative, type InboxItem, leaseFor } from "../lib/data";
+import {
+	type DeliveryStatus,
+	formatRelative,
+	type InboxItem,
+	leaseFor,
+} from "../lib/data";
 import { db } from "./db";
 import { intent } from "./schema";
+
+const TRANSITIONS: Record<DeliveryStatus, DeliveryStatus[]> = {
+	received: ["claimed", "failed"],
+	claimed: ["running", "failed"],
+	running: ["acked", "failed"],
+	acked: [],
+	failed: ["received"],
+};
+
+export function canTransition(from: DeliveryStatus, to: DeliveryStatus) {
+	return TRANSITIONS[from].includes(to);
+}
 
 export function toInboxItem(row: {
 	id: string;

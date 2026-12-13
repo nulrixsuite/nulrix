@@ -32,6 +32,15 @@ export const Route = createFileRoute("/api/v1/inbox/intents")({
 				if (typeof input.to !== "string" || !input.to.trim()) {
 					return apiError("`to` is required.", 400);
 				}
+				if (input.to.trim().length > 200) {
+					return apiError("`to` must be 200 characters or fewer.", 400);
+				}
+				if (typeof input.subject === "string" && input.subject.length > 200) {
+					return apiError("`subject` must be 200 characters or fewer.", 400);
+				}
+				if (typeof input.payload === "string" && input.payload.length > 20000) {
+					return apiError("`payload` must be 20000 characters or fewer.", 400);
+				}
 				const row = await queueIntent({
 					userId: caller.userId,
 					senderName: caller.name,

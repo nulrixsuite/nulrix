@@ -4,7 +4,7 @@ import type { DeliveryStatus } from "../../../../../lib/data";
 import { leaseFor } from "../../../../../lib/data";
 import { apiError, authenticate, json } from "../../../../../server/api-auth";
 import { db } from "../../../../../server/db";
-import { serializeIntent } from "../../../../../server/intents";
+import { canTransition, serializeIntent } from "../../../../../server/intents";
 import { intent } from "../../../../../server/schema";
 
 const STATUSES: DeliveryStatus[] = [
@@ -51,6 +51,20 @@ export const Route = createFileRoute("/api/v1/inbox/intents/$id")({
 					);
 				}
 				const next = status as DeliveryStatus;
+				const [current] = await db
+					.select({ status: intent.status })
+					.from(intent)
+					.where(
+						and(eq(intent.id, params.id), eq(intent.userId, caller.userId)),
+					)
+					.limit(1);
+				if (!current) return apiError("Intent not found.", 404);
+				if (!canTransition(current.status as DeliveryStatus, next)) {
+					return apiError(
+						`Cannot move an intent from ${current.status} to ${next}.`,
+						409,
+					);
+				}
 				const [row] = await db
 					.update(intent)
 					.set({ status: next, lease: leaseFor(next), updatedAt: new Date() })

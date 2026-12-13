@@ -14,6 +14,7 @@ import {
 	type InboxItem,
 	type Invoice,
 	type InvoiceStatus,
+	isScope,
 	leaseFor,
 	type Payout,
 	type Post,
@@ -30,7 +31,7 @@ import {
 } from "../lib/data";
 import { getAuth } from "./auth";
 import { db } from "./db";
-import { queueIntent, toInboxItem } from "./intents";
+import { canTransition, queueIntent, toInboxItem } from "./intents";
 import {
 	agent,
 	apiKey,
@@ -78,6 +79,68 @@ function parseJson<T>(value: string, fallback: T): T {
 	} catch {
 		return fallback;
 	}
+}
+
+function requireText(value: unknown, field: string, max = 280): string {
+	if (typeof value !== "string" || !value.trim()) {
+		throw new Error(`${field} is required.`);
+	}
+	const trimmed = value.trim();
+	if (trimmed.length > max) {
+		throw new Error(`${field} must be ${max} characters or fewer.`);
+	}
+	return trimmed;
+}
+
+function optionalText(value: unknown, field: string, max = 2000): string {
+	if (value === undefined || value === null) return "";
+	if (typeof value !== "string") throw new Error(`${field} must be text.`);
+	const trimmed = value.trim();
+	if (trimmed.length > max) {
+		throw new Error(`${field} must be ${max} characters or fewer.`);
+	}
+	return trimmed;
+}
+
+function requireScopes(
+	value: unknown,
+	{ allowEmpty = false }: { allowEmpty?: boolean } = {},
+): Scope[] {
+	if (!Array.isArray(value)) throw new Error("Scopes must be a list.");
+	const scopes = value.filter(isScope);
+	if (scopes.length !== value.length) {
+		throw new Error("That scope does not exist.");
+	}
+	if (!allowEmpty && scopes.length === 0) {
+		throw new Error("Grant at least one scope.");
+	}
+	return [...new Set(scopes)];
+}
+
+function requireNpub(value: unknown): string {
+	const npub = requireText(value, "Agent npub", 200);
+	if (!npub.startsWith("npub1")) {
+		throw new Error("Agent npub must start with npub1.");
+	}
+	return npub;
+}
+
+function requireAmount(value: unknown): number {
+	const amount = typeof value === "number" ? value : Number.NaN;
+	if (!Number.isFinite(amount) || amount <= 0) {
+		throw new Error("Enter an amount greater than zero.");
+	}
+	if (amount > 1_000_000) {
+		throw new Error("That amount is above the per-request limit.");
+	}
+	return Math.round(amount * 100) / 100;
+}
+
+function requireBool(value: unknown, field: string): boolean {
+	if (typeof value !== "boolean") {
+		throw new Error(`${field} must be on or off.`);
+	}
+	return value;
 }
 
 function profileRow(userId: string) {
@@ -356,6 +419,17 @@ export const setIntentStatusFn = createServerFn({ method: "POST" })
 		if (!DELIVERY_STATUSES.includes(data.status)) {
 			throw new Error("Unknown delivery status.");
 		}
+		const [row] = await db
+			.select({ status: intent.status })
+			.from(intent)
+			.where(and(eq(intent.id, data.id), eq(intent.userId, user.id)))
+			.limit(1);
+		if (!row) throw new Error("Intent not found.");
+		if (!canTransition(row.status as DeliveryStatus, data.status)) {
+			throw new Error(
+				`Cannot move an intent from ${row.status} to ${data.status}.`,
+			);
+		}
 		await db
 			.update(intent)
 			.set({
@@ -375,9 +449,9 @@ export const createIntentFn = createServerFn({ method: "POST" })
 			userId: user.id,
 			senderName: user.name,
 			senderNpub: current.npub ?? "",
-			subject: data.subject,
-			to: data.to,
-			payload: data.payload,
+			subject: optionalText(data.subject, "Subject", 200),
+			to: requireText(data.to, "Recipient", 200),
+			payload: optionalText(data.payload, "Payload", 20000),
 		}).then(toInboxItem);
 	});
 
@@ -407,15 +481,16 @@ export const createInvoiceFn = createServerFn({ method: "POST" })
 	.handler(async ({ data }): Promise<Invoice> => {
 		const user = await requireUser();
 		const id = await nextInvoiceId(user.id);
+		const amount = requireAmount(data.amount);
 		const row = {
 			id,
 			userId: user.id,
-			customer: data.customer.trim(),
-			amountCents: Math.round(data.amount * 100),
+			customer: requireText(data.customer, "Customer handle", 120),
+			amountCents: Math.round(amount * 100),
 			currency: "USD",
 			status: "waiting",
 			method: "USDC · Base",
-			memo: data.memo.trim(),
+			memo: optionalText(data.memo, "Memo", 500),
 			createdAt: new Date(),
 			updatedAt: new Date(),
 		};
@@ -440,6 +515,8 @@ export const requestPayoutFn = createServerFn({ method: "POST" })
 	.validator((data: { amount: number; destination: string }) => data)
 	.handler(async ({ data }): Promise<Payout> => {
 		const user = await requireUser();
+		const amount = requireAmount(data.amount);
+		const destination = requireText(data.destination, "Destination", 200);
 		const [invoiceRows, payoutRows] = await Promise.all([
 			db.select().from(invoice).where(eq(invoice.userId, user.id)),
 			db.select().from(payout).where(eq(payout.userId, user.id)),
@@ -448,14 +525,14 @@ export const requestPayoutFn = createServerFn({ method: "POST" })
 			invoiceRows.map(toInvoice),
 			payoutRows.map(toPayout),
 		);
-		if (data.amount <= 0 || data.amount > balance) {
+		if (amount > balance) {
 			throw new Error("That is more than your available balance.");
 		}
 		const row = {
 			id: `payout-${randomUUID().slice(0, 8)}`,
 			userId: user.id,
-			amountCents: Math.round(data.amount * 100),
-			destination: data.destination.trim(),
+			amountCents: Math.round(amount * 100),
+			destination,
 			status: "requested",
 			createdAt: new Date(),
 		};
@@ -473,7 +550,7 @@ export const createPostFn = createServerFn({ method: "POST" })
 			userId: user.id,
 			author: user.name,
 			npub: current.npub ?? "",
-			content: data.content.trim(),
+			content: requireText(data.content, "Post", 4000),
 			tags: JSON.stringify(["note"]),
 			boosts: 0,
 			zaps: 0,
@@ -502,7 +579,7 @@ export const createReplyFn = createServerFn({ method: "POST" })
 			userId: user.id,
 			author: user.name,
 			npub: current.npub ?? "",
-			content: data.content.trim(),
+			content: requireText(data.content, "Reply", 4000),
 			createdAt: new Date(),
 		};
 		await db.insert(reply).values(row);
@@ -523,11 +600,11 @@ export const createAgentFn = createServerFn({ method: "POST" })
 		const row = {
 			id: `agent-${randomUUID().slice(0, 8)}`,
 			userId: user.id,
-			name: data.name.trim(),
-			npub: data.npub.trim(),
-			description: data.description.trim(),
+			name: requireText(data.name, "Agent name", 80),
+			npub: requireNpub(data.npub),
+			description: optionalText(data.description, "Description", 500),
 			status: "active",
-			scopes: JSON.stringify(data.scopes),
+			scopes: JSON.stringify(requireScopes(data.scopes)),
 			lastSeenAt: null,
 			createdAt: new Date(),
 			updatedAt: new Date(),
@@ -540,6 +617,9 @@ export const setAgentStatusFn = createServerFn({ method: "POST" })
 	.validator((data: { id: string; status: AgentStatus }) => data)
 	.handler(async ({ data }) => {
 		const user = await requireUser();
+		if (data.status !== "active" && data.status !== "paused") {
+			throw new Error("Unknown agent status.");
+		}
 		await db
 			.update(agent)
 			.set({ status: data.status, updatedAt: new Date() })
@@ -552,7 +632,12 @@ export const setAgentScopesFn = createServerFn({ method: "POST" })
 		const user = await requireUser();
 		await db
 			.update(agent)
-			.set({ scopes: JSON.stringify(data.scopes), updatedAt: new Date() })
+			.set({
+				scopes: JSON.stringify(
+					requireScopes(data.scopes, { allowEmpty: true }),
+				),
+				updatedAt: new Date(),
+			})
 			.where(and(eq(agent.id, data.id), eq(agent.userId, user.id)));
 	});
 
@@ -566,10 +651,10 @@ export const createApiKeyFn = createServerFn({ method: "POST" })
 		const row = {
 			id: `key-${randomUUID().slice(0, 8)}`,
 			userId: user.id,
-			name: data.name.trim(),
+			name: requireText(data.name, "Key name", 80),
 			preview,
 			hash,
-			scopes: JSON.stringify(data.scopes),
+			scopes: JSON.stringify(requireScopes(data.scopes)),
 			status: "active",
 			lastUsedAt: null,
 			createdAt: new Date(),
@@ -593,9 +678,13 @@ export const saveProfileFn = createServerFn({ method: "POST" })
 	.validator((data: { name: string; npub: string; bio: string }) => data)
 	.handler(async ({ data }) => {
 		const current = await requireUser();
-		const name = data.name.trim();
-		if (!name) throw new Error("A display name is required.");
-		const npub = data.npub.trim() || null;
+		const name = requireText(data.name, "Display name", 80);
+		const rawNpub = optionalText(data.npub, "Public handle", 200);
+		if (rawNpub && !rawNpub.startsWith("npub1")) {
+			throw new Error("Public handle must start with npub1.");
+		}
+		const npub = rawNpub || null;
+		const bio = optionalText(data.bio, "Bio", 500);
 		await ensureProfile(current.id);
 		await Promise.all([
 			db
@@ -604,7 +693,7 @@ export const saveProfileFn = createServerFn({ method: "POST" })
 				.where(eq(user.id, current.id)),
 			db
 				.update(profile)
-				.set({ npub, bio: data.bio.trim(), updatedAt: new Date() })
+				.set({ npub, bio, updatedAt: new Date() })
 				.where(eq(profile.userId, current.id)),
 		]);
 	});
@@ -617,12 +706,15 @@ export const saveSettingsFn = createServerFn({ method: "POST" })
 		await db
 			.update(profile)
 			.set({
-				auto_claim: data.prefs.autoClaim,
-				require_ack: data.prefs.requireAck,
-				digest: data.prefs.digest,
-				pow_toll: data.prefs.powToll,
-				passkey_payout: data.security.passkeyPayout,
-				hide_nsec: data.security.hideNsec,
+				auto_claim: requireBool(data.prefs.autoClaim, "Auto-claim"),
+				require_ack: requireBool(data.prefs.requireAck, "Require ack"),
+				digest: requireBool(data.prefs.digest, "Digest"),
+				pow_toll: requireBool(data.prefs.powToll, "Proof-of-work toll"),
+				passkey_payout: requireBool(
+					data.security.passkeyPayout,
+					"Passkey for payouts",
+				),
+				hide_nsec: requireBool(data.security.hideNsec, "Keep keys local"),
 				updatedAt: new Date(),
 			})
 			.where(eq(profile.userId, user.id));
@@ -634,9 +726,17 @@ export const addRelayFn = createServerFn({ method: "POST" })
 		const user = await requireUser();
 		const row = await ensureProfile(user.id);
 		const existing = parseJson<Relay[]>(row.relays, []);
-		const name = data.name.trim().replace(/^wss?:\/\//, "");
-		if (!name || existing.some((relay) => relay.name === name)) {
+		const name = requireText(data.name, "Relay", 200)
+			.replace(/^wss?:\/\//i, "")
+			.replace(/\/+$/, "");
+		if (!/^[a-z0-9.-]+(:\d+)?(\/[\w./-]*)?$/i.test(name)) {
+			throw new Error("That relay address looks invalid.");
+		}
+		if (existing.some((relay) => relay.name === name)) {
 			return existing;
+		}
+		if (existing.length >= 20) {
+			throw new Error("Remove a relay before adding another.");
 		}
 		const next = [
 			...existing,

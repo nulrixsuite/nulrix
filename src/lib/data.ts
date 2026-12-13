@@ -31,6 +31,13 @@ export const ALL_SCOPES = [
 
 export type Scope = (typeof ALL_SCOPES)[number];
 
+export function isScope(value: unknown): value is Scope {
+	return (
+		typeof value === "string" &&
+		(ALL_SCOPES as readonly string[]).includes(value)
+	);
+}
+
 export type InboxItem = {
 	id: string;
 	subject: string;

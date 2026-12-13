@@ -191,6 +191,7 @@ const flow: DeliveryStatus[] = ["received", "claimed", "running", "acked"];
 
 function IntentPanel({ id, controls }: { id: string; controls: RailControls }) {
 	const { inbox, setInboxStatus } = useAppStore();
+	const [error, setError] = useState<string | null>(null);
 	const item = inbox.find((entry) => entry.id === id);
 
 	if (!item) {
@@ -199,6 +200,19 @@ function IntentPanel({ id, controls }: { id: string; controls: RailControls }) {
 				<p className="text-sm">This intent is no longer available.</p>
 			</RailPanel>
 		);
+	}
+
+	const intentId = item.id;
+
+	function move(next: DeliveryStatus) {
+		setError(null);
+		void setInboxStatus(intentId, next).catch((failure) => {
+			setError(
+				failure instanceof Error
+					? failure.message
+					: "Could not update the intent.",
+			);
+		});
 	}
 
 	const actions: Array<{ label: string; next: DeliveryStatus }> = [];
@@ -225,19 +239,26 @@ function IntentPanel({ id, controls }: { id: string; controls: RailControls }) {
 								key={action.next}
 								size="sm"
 								className="w-full"
-								onClick={() => setInboxStatus(item.id, action.next)}
+								onClick={() => move(action.next)}
 							>
 								{action.label}
 							</Button>
 						))}
-						<Button
-							size="sm"
-							variant="secondary"
-							className="w-full"
-							onClick={() => setInboxStatus(item.id, "failed")}
-						>
-							Mark failed
-						</Button>
+						{item.status !== "failed" && (
+							<Button
+								size="sm"
+								variant="secondary"
+								className="w-full"
+								onClick={() => move("failed")}
+							>
+								Mark failed
+							</Button>
+						)}
+						{error && (
+							<p className="rounded-md border border-danger bg-surface px-3 py-2 text-xs">
+								{error}
+							</p>
+						)}
 					</div>
 				) : undefined
 			}
