@@ -527,17 +527,6 @@ export const requestPayoutFn = createServerFn({ method: "POST" })
 		const user = await requireUser();
 		const amount = requireAmount(data.amount);
 		const destination = requireText(data.destination, "Destination", 200);
-		const [invoiceRows, payoutRows] = await Promise.all([
-			db.select().from(invoice).where(eq(invoice.userId, user.id)),
-			db.select().from(payout).where(eq(payout.userId, user.id)),
-		]);
-		const balance = availableBalance(
-			invoiceRows.map(toInvoice),
-			payoutRows.map(toPayout),
-		);
-		if (amount > balance) {
-			throw new Error("That is more than your available balance.");
-		}
 		const row = {
 			id: `payout-${randomUUID().slice(0, 8)}`,
 			userId: user.id,
@@ -546,7 +535,24 @@ export const requestPayoutFn = createServerFn({ method: "POST" })
 			status: "requested",
 			createdAt: new Date(),
 		};
-		await db.insert(payout).values(row);
+		await db.transaction(async (tx) => {
+			const invoiceRows = await tx
+				.select()
+				.from(invoice)
+				.where(eq(invoice.userId, user.id));
+			const payoutRows = await tx
+				.select()
+				.from(payout)
+				.where(eq(payout.userId, user.id));
+			const balance = availableBalance(
+				invoiceRows.map(toInvoice),
+				payoutRows.map(toPayout),
+			);
+			if (amount > balance) {
+				throw new Error("That is more than your available balance.");
+			}
+			await tx.insert(payout).values(row);
+		});
 		return toPayout(row);
 	});
 
