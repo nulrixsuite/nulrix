@@ -88,7 +88,7 @@ function SignInPage() {
 					<ul className="mt-6 space-y-3 text-sm leading-relaxed">
 						{[
 							"Lease-backed delivery means no intent runs twice",
-							"Signed receipts verify without calling our API",
+							"Scoped API keys can be revoked instantly",
 							"Secret keys stay local — prompts never see them",
 						].map((point) => (
 							<li key={point} className="flex items-start gap-2.5">

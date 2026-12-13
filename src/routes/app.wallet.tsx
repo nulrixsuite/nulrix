@@ -410,15 +410,14 @@ function InvoicePanel({
 						))}
 					</div>
 					<p className="mt-3 text-xs leading-relaxed">
-						Payment IDs and statuses are stored once. Replayed webhooks are
-						ignored.
+						Invoice statuses advance manually: waiting → confirming → finished.
 					</p>
 				</RailSection>
 
-				<RailSection title="Receipt">
+				<RailSection title="Settlement">
 					<p className="text-xs leading-relaxed">
-						Settled invoices emit a signed receipt. Any compatible client can
-						verify it without calling our API.
+						Settlement is manual. An invoice is finished once you record that
+						payment arrived; no gateway call is made.
 					</p>
 				</RailSection>
 			</div>

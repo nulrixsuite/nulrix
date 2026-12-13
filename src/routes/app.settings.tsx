@@ -249,7 +249,7 @@ function SettingsPage() {
 						<div className="border-b border-line px-5 py-4">
 							<SectionHeader
 								title="Relays"
-								description="Canonical events propagate through this set."
+								description="Addresses saved with this workspace."
 								action={<Badge>{relays.length}</Badge>}
 							/>
 						</div>
@@ -259,17 +259,8 @@ function SettingsPage() {
 									key={relay.name}
 									className="flex items-center gap-3 border-b border-line px-5 py-3"
 								>
-									<span
-										className={cn(
-											"size-1.5 shrink-0 rounded-full",
-											relay.status === "healthy" ? "bg-secure" : "bg-social",
-										)}
-									/>
 									<span className="min-w-0 flex-1 truncate font-mono text-xs">
 										{relay.name}
-									</span>
-									<span className="shrink-0 text-xs tabular-nums">
-										{relay.latency}
 									</span>
 									<button
 										type="button"

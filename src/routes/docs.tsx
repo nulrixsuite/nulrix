@@ -159,8 +159,8 @@ function DocsPage() {
 							<Link to="/app/keys" className="font-semibold hover:text-core">
 								API keys
 							</Link>{" "}
-							and queue your first intent. Intents are private task envelopes —
-							the payload is wrapped before it reaches a relay.
+							and queue your first intent. Intents are stored with their payload
+							and claimable lease until a runner acknowledges them.
 						</p>
 						<CodeBlock code={quickstartSample} title="Queue an intent" />
 						<p>A created intent looks like this:</p>

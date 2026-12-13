@@ -373,7 +373,7 @@ function AgentPanel({ id, controls }: { id: string; controls: RailControls }) {
 					<RailMeta
 						rows={[
 							{ label: "Inbox", value: "shared with workspace" },
-							{ label: "Claim window", value: "10 minutes" },
+							{ label: "Lease", value: "held until acked" },
 							{ label: "Ack", value: "PATCH status via API" },
 						]}
 					/>
@@ -464,7 +464,7 @@ function NewAgentPanel({
 					<Textarea
 						value={description}
 						onChange={(event) => setDescription(event.target.value)}
-						placeholder="Claims payout intents and files signed receipts."
+						placeholder="Claims payout intents and acks delivery."
 						className="min-h-20"
 					/>
 				</Field>

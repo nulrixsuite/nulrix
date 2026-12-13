@@ -250,8 +250,8 @@ function Overview() {
 
 					<Card className="p-5">
 						<SectionHeader
-							title="Relay health"
-							description="Canonical events propagate through these relays."
+							title="Relay set"
+							description="Addresses saved with this workspace."
 						/>
 						<div className="mt-4 space-y-2.5">
 							{profile.relays.map((relay) => (
@@ -259,24 +259,14 @@ function Overview() {
 									key={relay.name}
 									className="flex items-center justify-between gap-3"
 								>
-									<span className="flex min-w-0 items-center gap-2">
-										<span
-											className={cn(
-												"size-1.5 shrink-0 rounded-full",
-												relay.status === "healthy" ? "bg-secure" : "bg-social",
-											)}
-										/>
-										<span className="truncate font-mono text-xs">
-											{relay.name}
-										</span>
+									<span className="truncate font-mono text-xs">
+										{relay.name}
 									</span>
-									<span className="tabular-nums text-xs">{relay.latency}</span>
 								</div>
 							))}
 							{profile.relays.length === 0 && (
 								<p className="text-xs leading-relaxed">
-									No relays configured yet. Add one in settings to start
-									publishing.
+									No relays saved yet. Add addresses in settings.
 								</p>
 							)}
 						</div>

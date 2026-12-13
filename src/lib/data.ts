@@ -76,8 +76,6 @@ export type Subscription = {
 
 export type Relay = {
 	name: string;
-	latency: string;
-	status: "healthy" | "degraded";
 };
 
 export type Agent = {

@@ -77,7 +77,7 @@ function InboxPage() {
 		<div>
 			<PageHeader
 				title="Delivery queue"
-				description="Private task intents with leased execution. Claim work, acknowledge it, and never double-run."
+				description="Task intents with leased execution. Claim work, acknowledge it, and never double-run."
 				actions={
 					<Button onClick={openComposer} size="sm">
 						<PlusIcon size={15} />
@@ -307,21 +307,34 @@ function IntentPanel({ id, controls }: { id: string; controls: RailControls }) {
 				</RailSection>
 
 				<RailSection
-					title="Wrapped envelope"
-					aside={<Badge tone="automation">3 layers</Badge>}
+					title="Lifecycle"
+					aside={<Badge tone="automation">lease enforced</Badge>}
 				>
 					<ol className="mt-1 space-y-3 text-xs">
 						{[
-							["Rumor", "Signed by the sender's identity key"],
-							["Seal", "Encrypted to the recipient, signed again"],
-							["Gift wrap", "One-use key hides sender and timing"],
+							[
+								"received",
+								"Queued and claimable. The payload is stored with the intent.",
+							],
+							[
+								"claimed",
+								"A runner holds the lease; another agent cannot claim it.",
+							],
+							[
+								"running",
+								"Execution in progress. A failure is recorded explicitly.",
+							],
+							[
+								"acked",
+								"Terminal completion. Acked intents cannot transition again.",
+							],
 						].map(([title, body], index) => (
 							<li key={title} className="flex items-start gap-2.5">
 								<span className="mt-px font-mono text-[11px]">
 									{index + 1}.
 								</span>
 								<div>
-									<p className="font-medium">{title}</p>
+									<p className="font-mono font-medium">{title}</p>
 									<p className="mt-0.5 leading-relaxed">{body}</p>
 								</div>
 							</li>
@@ -427,8 +440,8 @@ function ComposePanel({
 					{pending ? "Queueing…" : "Queue intent"}
 				</Button>
 				<p className="text-xs leading-relaxed">
-					Unknown senders pay a small proof-of-work toll. Approved senders use a
-					revocable pass.
+					Intents stay queued with their payload until a runner claims and acks
+					them.
 				</p>
 			</form>
 		</RailPanel>

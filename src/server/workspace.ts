@@ -489,7 +489,7 @@ export const createInvoiceFn = createServerFn({ method: "POST" })
 			amountCents: Math.round(amount * 100),
 			currency: "USD",
 			status: "waiting",
-			method: "USDC · Base",
+			method: "Manual",
 			memo: optionalText(data.memo, "Memo", 500),
 			createdAt: new Date(),
 			updatedAt: new Date(),
@@ -738,10 +738,7 @@ export const addRelayFn = createServerFn({ method: "POST" })
 		if (existing.length >= 20) {
 			throw new Error("Remove a relay before adding another.");
 		}
-		const next = [
-			...existing,
-			{ name, latency: "—", status: "healthy" as const },
-		];
+		const next = [...existing, { name }];
 		await db
 			.update(profile)
 			.set({ relays: JSON.stringify(next), updatedAt: new Date() })

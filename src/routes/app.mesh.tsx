@@ -194,28 +194,19 @@ function MeshPage() {
 					</Card>
 
 					<Card className="p-5">
-						<SectionHeader title="Feed sources" />
+						<SectionHeader title="Saved relays" />
 						<div className="mt-4 space-y-2.5">
 							{profile.relays.map((relay) => (
 								<div
 									key={relay.name}
 									className="flex items-center justify-between gap-3 text-xs"
 								>
-									<span className="flex min-w-0 items-center gap-2">
-										<span
-											className={cn(
-												"size-1.5 shrink-0 rounded-full",
-												relay.status === "healthy" ? "bg-secure" : "bg-social",
-											)}
-										/>
-										<span className="truncate font-mono">{relay.name}</span>
-									</span>
-									<span className="tabular-nums">{relay.latency}</span>
+									<span className="truncate font-mono">{relay.name}</span>
 								</div>
 							))}
 							{profile.relays.length === 0 && (
 								<p className="text-xs leading-relaxed">
-									No feed sources yet. Add a relay in settings.
+									No relays saved yet. Add addresses in settings.
 								</p>
 							)}
 						</div>
