@@ -38,7 +38,7 @@ const quickstartSample = `curl -X POST https://api.nulrix.space/v1/inbox/intents
   -H "Authorization: Bearer $NULRIX_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "to": "npub1nulrix…desk",
+    "to": "npub1…",
     "subject": "Weekly brief",
     "payload": { "window": "2026-12-06/2026-12-12" },
     "lease_seconds": 900
@@ -54,7 +54,7 @@ const nodeSample = `const res = await fetch("https://api.nulrix.space/v1/inbox/i
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
-    to: "npub1nulrix…desk",
+    to: "npub1…",
     subject: "Weekly brief",
     payload: { window: "2026-12-06/2026-12-12" },
     lease_seconds: 900,
@@ -321,7 +321,7 @@ X-Nulrix-Event: invoice.finished`}
 								Ready to send your first intent?
 							</p>
 							<p className="mt-1 text-sm">
-								The demo workspace is already full of live examples.
+								Create a workspace and send your first task in minutes.
 							</p>
 						</div>
 						<div className="flex flex-wrap gap-2">

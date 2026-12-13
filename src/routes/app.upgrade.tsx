@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowRightIcon, CheckIcon, CloseIcon } from "../components/icons";
 import { Badge, Button, Card, cn, PageHeader } from "../components/ui";
-import { formatNumber } from "../lib/data";
 
 export const Route = createFileRoute("/app/upgrade")({
 	component: UpgradePage,
@@ -72,7 +71,12 @@ const comparison: Array<{ label: string; values: [string, string, string] }> = [
 
 function UpgradePage() {
 	const [notice, setNotice] = useState<string | null>(null);
-	const [trialStarted, setTrialStarted] = useState(false);
+
+	function contact() {
+		setNotice(
+			"Billing isn't live yet. Paid plans are coming — nothing to pay today.",
+		);
+	}
 
 	return (
 		<div>
@@ -106,43 +110,16 @@ function UpgradePage() {
 						</span>
 						<div>
 							<div className="flex flex-wrap items-center gap-2">
-								<p className="text-[15px] font-semibold">Free preview</p>
-								<Badge tone="social">9 days left</Badge>
+								<p className="text-[15px] font-semibold">Free plan</p>
+								<Badge>Current</Badge>
 							</div>
 							<p className="mt-1 max-w-xl text-sm leading-relaxed">
-								Developer features are unlocked until Dec 27. Nothing changes
-								when the preview ends unless you start a trial.
+								You're on the free plan. Paid plans add managed throughput,
+								catch-up indexing, and payment rails when you need them.
 							</p>
 						</div>
 					</div>
-					<span className="text-xs">Current plan</span>
-				</div>
-				<div className="mt-5 grid gap-4 sm:grid-cols-2">
-					{[
-						{
-							label: "API requests this month",
-							value: `${formatNumber(6240)} / ${formatNumber(10000)}`,
-							percent: 62,
-						},
-						{
-							label: "Inbox storage",
-							value: "42 MB / 1 GB",
-							percent: 4,
-						},
-					].map((meter) => (
-						<div key={meter.label}>
-							<div className="flex items-center justify-between gap-3 text-xs">
-								<span>{meter.label}</span>
-								<span className="tabular-nums">{meter.value}</span>
-							</div>
-							<div className="mt-1.5 h-1.5 overflow-hidden rounded-full border border-line bg-raised">
-								<div
-									className="h-full rounded-full bg-core"
-									style={{ width: `${meter.percent}%` }}
-								/>
-							</div>
-						</div>
-					))}
+					<span className="text-xs">No card on file</span>
 				</div>
 			</Card>
 
@@ -185,28 +162,18 @@ function UpgradePage() {
 							)}
 							{featured && (
 								<Button
-									variant={trialStarted ? "secondary" : "primary"}
+									variant="secondary"
 									className="mt-6 w-full"
-									disabled={trialStarted}
-									onClick={() => {
-										setTrialStarted(true);
-										setNotice(
-											"Trial started — Developer features stay on for 14 days.",
-										);
-									}}
+									onClick={contact}
 								>
-									{trialStarted ? "Trial active" : "Start 14-day trial"}
+									Contact sales
 								</Button>
 							)}
 							{plan.name === "Scale" && (
 								<Button
 									variant="secondary"
 									className="mt-6 w-full"
-									onClick={() =>
-										setNotice(
-											"We'll reach out at your handle within one business day.",
-										)
-									}
+									onClick={contact}
 								>
 									Talk to us
 									<ArrowRightIcon size={14} />

@@ -178,8 +178,12 @@ function AgentsPage() {
 
 			{visible.length === 0 ? (
 				<EmptyState
-					title="No agents match"
-					description="Nothing matches this filter. Register an agent to give it an identity and a scope set."
+					title={agents.length === 0 ? "No agents yet" : "No agents match"}
+					description={
+						agents.length === 0
+							? "Register an agent with its public key to give it an identity and a scope set."
+							: "Nothing matches this filter. Register an agent or clear the search."
+					}
 					action={
 						<Button size="sm" onClick={openRegister}>
 							<PlusIcon size={15} />
@@ -388,9 +392,11 @@ function NewAgentPanel({
 }) {
 	const { addAgent } = useAppStore();
 	const [name, setName] = useState("");
+	const [npub, setNpub] = useState("");
 	const [description, setDescription] = useState("");
 	const [scopes, setScopes] = useState<Scope[]>(["inbox:read"]);
 	const [error, setError] = useState<string | null>(null);
+	const [pending, setPending] = useState(false);
 
 	function toggleScope(scope: Scope) {
 		setScopes((prev) =>
@@ -400,15 +406,30 @@ function NewAgentPanel({
 		);
 	}
 
-	function submit(event: React.FormEvent<HTMLFormElement>) {
+	async function submit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (!name.trim()) {
 			setError("Give the agent a name so its identity is readable.");
 			return;
 		}
-		const agent = addAgent({ name, description, scopes });
-		onCreated(agent);
-		controls.close();
+		if (!npub.trim().startsWith("npub1")) {
+			setError("Add the agent's npub. The secret key stays with its runner.");
+			return;
+		}
+		setPending(true);
+		try {
+			const agent = await addAgent({ name, description, scopes, npub });
+			onCreated(agent);
+			controls.close();
+		} catch (failure) {
+			setError(
+				failure instanceof Error
+					? failure.message
+					: "Could not register agent.",
+			);
+		} finally {
+			setPending(false);
+		}
 	}
 
 	return (
@@ -423,6 +444,17 @@ function NewAgentPanel({
 						value={name}
 						onChange={(event) => setName(event.target.value)}
 						placeholder="Treasury Runner"
+					/>
+				</Field>
+				<Field
+					label="Agent npub"
+					hint="The public key its runner signs acknowledgements with."
+				>
+					<Input
+						value={npub}
+						onChange={(event) => setNpub(event.target.value)}
+						placeholder="npub1…"
+						className="font-mono text-xs"
 					/>
 				</Field>
 				<Field
@@ -444,12 +476,12 @@ function NewAgentPanel({
 						{error}
 					</p>
 				)}
-				<Button type="submit" className="w-full">
-					Register agent
+				<Button type="submit" className="w-full" disabled={pending}>
+					{pending ? "Registering…" : "Register agent"}
 				</Button>
 				<p className="text-xs leading-relaxed">
-					The agent gets an npub immediately. You can pause it or trim scopes at
-					any time.
+					Only the public key reaches Nulrix. The signing key stays with the
+					runner you control.
 				</p>
 			</form>
 		</RailPanel>

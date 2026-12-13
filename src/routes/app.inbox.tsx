@@ -21,7 +21,6 @@ import {
 	Input,
 	Monogram,
 	PageHeader,
-	Select,
 	Textarea,
 } from "../components/ui";
 import type { DeliveryStatus } from "../lib/data";
@@ -145,7 +144,7 @@ function InboxPage() {
 			{visible.length === 0 ? (
 				<EmptyState
 					title="No intents here"
-					description="Nothing matches this filter right now. Queue a test intent to see the lifecycle in action."
+					description="Nothing matches this filter right now. Queue an intent to see the lifecycle in action."
 					action={
 						<Button size="sm" onClick={openComposer}>
 							<PlusIcon size={15} />
@@ -342,23 +341,37 @@ function ComposePanel({
 }) {
 	const { addInboxItem } = useAppStore();
 	const [subject, setSubject] = useState("");
-	const [to, setTo] = useState("npub1nulrix7k2m4q8w3…desk");
-	const [payload, setPayload] = useState(
-		'{\n  "protocol_version": "tmp/1.2",\n  "intent": "console.test",\n  "message": "hello world"\n}',
-	);
+	const [to, setTo] = useState("");
+	const [payload, setPayload] = useState("");
+	const [error, setError] = useState<string | null>(null);
+	const [pending, setPending] = useState(false);
 
-	function submit(event: React.FormEvent<HTMLFormElement>) {
+	async function submit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		const item = addInboxItem({ subject, to, payload });
-		onQueued(item.subject, item.to);
-		controls.close();
+		if (!to.trim()) {
+			setError("Add the recipient npub this intent is addressed to.");
+			return;
+		}
+		setPending(true);
+		try {
+			const item = await addInboxItem({ subject, to, payload });
+			onQueued(item.subject, item.to);
+			controls.close();
+		} catch (failure) {
+			setError(
+				failure instanceof Error
+					? failure.message
+					: "Could not queue the intent.",
+			);
+			setPending(false);
+		}
 	}
 
 	return (
 		<RailPanel
 			controls={controls}
 			title="New intent"
-			subtitle="Queue a test intent into the delivery pipeline."
+			subtitle="Queue an intent into the delivery pipeline."
 		>
 			<form onSubmit={submit} className="space-y-4">
 				<Field label="Subject">
@@ -380,18 +393,17 @@ function ComposePanel({
 					<Textarea
 						value={payload}
 						onChange={(event) => setPayload(event.target.value)}
+						placeholder={'{\n  "intent": "console.echo"\n}'}
 						className="min-h-36 font-mono text-xs"
 					/>
 				</Field>
-				<Field label="Lease length">
-					<Select defaultValue="900">
-						<option value="300">5 minutes</option>
-						<option value="900">15 minutes</option>
-						<option value="1800">30 minutes</option>
-					</Select>
-				</Field>
-				<Button type="submit" className="w-full">
-					Queue intent
+				{error && (
+					<p className="rounded-md border border-danger bg-surface px-3 py-2 text-xs">
+						{error}
+					</p>
+				)}
+				<Button type="submit" className="w-full" disabled={pending}>
+					{pending ? "Queueing…" : "Queue intent"}
 				</Button>
 				<p className="text-xs leading-relaxed">
 					Unknown senders pay a small proof-of-work toll. Approved senders use a

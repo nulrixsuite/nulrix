@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { CheckIcon, PlusIcon } from "../components/icons";
 import {
@@ -15,9 +15,10 @@ import {
 	Textarea,
 	Toggle,
 } from "../components/ui";
-import { RELAYS, SELF } from "../lib/data";
+import { useAppStore } from "../lib/store";
 import type { ThemePref } from "../lib/theme";
 import { useTheme } from "../lib/use-theme";
+import { deleteAccountFn, signOutEverywhereFn } from "../server/workspace";
 
 export const Route = createFileRoute("/app/settings")({
 	component: SettingsPage,
@@ -29,43 +30,94 @@ const THEME_OPTIONS: Array<{ id: ThemePref; label: string }> = [
 	{ id: "system", label: "System" },
 ];
 
-type Relay = { name: string; latency: string; status: "healthy" | "degraded" };
-
 function SettingsPage() {
+	const navigate = useNavigate();
+	const { profile, saveProfile, saveSettings, addRelay, removeRelay } =
+		useAppStore();
 	const { pref, resolved, setTheme } = useTheme();
-	const [displayName, setDisplayName] = useState(SELF.name);
-	const [bio, setBio] = useState(
-		"Operator of this workspace. Routes intents, approves payouts, and keeps the mesh honest.",
-	);
+	const [displayName, setDisplayName] = useState(profile.name);
+	const [npub, setNpub] = useState(profile.npub ?? "");
+	const [bio, setBio] = useState(profile.bio);
 	const [saved, setSaved] = useState(false);
+	const [saving, setSaving] = useState(false);
 	const [notice, setNotice] = useState<string | null>(null);
 	const [confirmDelete, setConfirmDelete] = useState(false);
-	const [prefs, setPrefs] = useState({
-		autoClaim: true,
-		requireAck: true,
-		digest: false,
-		powToll: true,
-	});
-	const [security, setSecurity] = useState({
-		passkeyPayout: true,
-		hideNsec: true,
-	});
-	const [relays, setRelays] = useState<Relay[]>(RELAYS);
+	const [deleting, setDeleting] = useState(false);
+	const [prefs, setPrefs] = useState(profile.prefs);
+	const [security, setSecurity] = useState(profile.security);
 	const [newRelay, setNewRelay] = useState("");
 
-	function saveProfile(event: React.FormEvent<HTMLFormElement>) {
+	const relays = profile.relays;
+
+	async function saveProfileHandler(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		setSaved(true);
-		window.setTimeout(() => setSaved(false), 2400);
+		setSaving(true);
+		try {
+			await saveProfile({ name: displayName, npub, bio });
+			setSaved(true);
+			window.setTimeout(() => setSaved(false), 2400);
+		} catch (failure) {
+			setNotice(
+				failure instanceof Error ? failure.message : "Could not save profile.",
+			);
+		} finally {
+			setSaving(false);
+		}
 	}
 
-	function addRelay(event: React.FormEvent<HTMLFormElement>) {
+	function applyPrefs(next: typeof prefs) {
+		setPrefs(next);
+		void saveSettings(next, security).catch(() =>
+			setNotice("Could not save delivery defaults."),
+		);
+	}
+
+	function applySecurity(next: typeof security) {
+		setSecurity(next);
+		void saveSettings(prefs, next).catch(() =>
+			setNotice("Could not save security settings."),
+		);
+	}
+
+	async function addRelayHandler(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const name = newRelay.trim().replace(/^wss?:\/\//, "");
-		if (!name || relays.some((relay) => relay.name === name)) return;
-		setRelays((prev) => [...prev, { name, latency: "—", status: "healthy" }]);
+		if (!name) return;
 		setNewRelay("");
-		setNotice(`${name} added to the relay set.`);
+		try {
+			await addRelay(name);
+			setNotice(`${name} added to the relay set.`);
+		} catch {
+			setNotice("Could not add that relay.");
+		}
+	}
+
+	async function removeRelayHandler(name: string) {
+		try {
+			await removeRelay(name);
+		} catch {
+			setNotice("Could not remove that relay.");
+		}
+	}
+
+	async function signOutEverywhere() {
+		try {
+			await signOutEverywhereFn();
+			navigate({ to: "/signin" });
+		} catch {
+			setNotice("Could not end your sessions.");
+		}
+	}
+
+	async function deleteAccount() {
+		setDeleting(true);
+		try {
+			await deleteAccountFn();
+			navigate({ to: "/signin" });
+		} catch {
+			setNotice("Could not delete the account.");
+			setDeleting(false);
+		}
 	}
 
 	return (
@@ -101,7 +153,7 @@ function SettingsPage() {
 								description="How you appear in the mesh and on invoices."
 							/>
 						</div>
-						<form onSubmit={saveProfile} className="space-y-4 p-5">
+						<form onSubmit={saveProfileHandler} className="space-y-4 p-5">
 							<Field label="Display name">
 								<Input
 									value={displayName}
@@ -111,21 +163,25 @@ function SettingsPage() {
 							<div>
 								<Label>Public handle</Label>
 								<Input
-									readOnly
-									value={SELF.npub}
+									value={npub}
+									onChange={(event) => setNpub(event.target.value)}
+									placeholder="npub1…"
 									className="font-mono text-xs"
 								/>
 								<div className="mt-2 flex items-center justify-between gap-3">
 									<p className="text-xs">
-										Your npub is the same across inbox, wallet, and mesh.
+										{npub
+											? "Your npub is the same across inbox, wallet, and mesh."
+											: "Attach the npub you sign with. Secret keys never leave your device."}
 									</p>
-									<CopyButton value={SELF.npub} label="Copy npub" />
+									{npub && <CopyButton value={npub} label="Copy npub" />}
 								</div>
 							</div>
 							<Field label="Bio" hint="Shown on your public profile card.">
 								<Textarea
 									value={bio}
 									onChange={(event) => setBio(event.target.value)}
+									placeholder="What you work on and how agents should reach you."
 									className="min-h-20"
 								/>
 							</Field>
@@ -136,8 +192,8 @@ function SettingsPage() {
 										Saved
 									</span>
 								)}
-								<Button type="submit" size="sm">
-									Save profile
+								<Button type="submit" size="sm" disabled={saving}>
+									{saving ? "Saving…" : "Save profile"}
 								</Button>
 							</div>
 						</form>
@@ -154,9 +210,7 @@ function SettingsPage() {
 							<div className="py-4">
 								<Toggle
 									checked={prefs.autoClaim}
-									onChange={(next) =>
-										setPrefs((prev) => ({ ...prev, autoClaim: next }))
-									}
+									onChange={(next) => applyPrefs({ ...prefs, autoClaim: next })}
 									label="Auto-claim new intents"
 									description="Your agents claim the next eligible intent immediately."
 								/>
@@ -165,7 +219,7 @@ function SettingsPage() {
 								<Toggle
 									checked={prefs.requireAck}
 									onChange={(next) =>
-										setPrefs((prev) => ({ ...prev, requireAck: next }))
+										applyPrefs({ ...prefs, requireAck: next })
 									}
 									label="Require ack before settlement"
 									description="Payouts wait for a signed acknowledgement from the runner."
@@ -174,9 +228,7 @@ function SettingsPage() {
 							<div className="py-4">
 								<Toggle
 									checked={prefs.powToll}
-									onChange={(next) =>
-										setPrefs((prev) => ({ ...prev, powToll: next }))
-									}
+									onChange={(next) => applyPrefs({ ...prefs, powToll: next })}
 									label="Proof-of-work toll for unknown senders"
 									description="Approved senders use a revocable pass instead."
 								/>
@@ -184,9 +236,7 @@ function SettingsPage() {
 							<div className="py-4">
 								<Toggle
 									checked={prefs.digest}
-									onChange={(next) =>
-										setPrefs((prev) => ({ ...prev, digest: next }))
-									}
+									onChange={(next) => applyPrefs({ ...prefs, digest: next })}
 									label="Weekly mesh digest"
 									description="A summary of threads and activity, delivered to your inbox."
 								/>
@@ -222,19 +272,23 @@ function SettingsPage() {
 									</span>
 									<button
 										type="button"
-										onClick={() =>
-											setRelays((prev) =>
-												prev.filter((entry) => entry.name !== relay.name),
-											)
-										}
+										onClick={() => void removeRelayHandler(relay.name)}
 										className="shrink-0 text-xs font-medium hover:text-danger"
 									>
 										Remove
 									</button>
 								</div>
 							))}
+							{relays.length === 0 && (
+								<p className="border-b border-line px-5 py-6 text-sm">
+									No relays configured yet.
+								</p>
+							)}
 						</div>
-						<form onSubmit={addRelay} className="flex items-center gap-2 p-5">
+						<form
+							onSubmit={addRelayHandler}
+							className="flex items-center gap-2 p-5"
+						>
 							<Input
 								value={newRelay}
 								onChange={(event) => setNewRelay(event.target.value)}
@@ -300,7 +354,7 @@ function SettingsPage() {
 							<Toggle
 								checked={security.passkeyPayout}
 								onChange={(next) =>
-									setSecurity((prev) => ({ ...prev, passkeyPayout: next }))
+									applySecurity({ ...security, passkeyPayout: next })
 								}
 								label="Passkey for payouts"
 								description="Require a passkey check before money moves."
@@ -308,7 +362,7 @@ function SettingsPage() {
 							<Toggle
 								checked={security.hideNsec}
 								onChange={(next) =>
-									setSecurity((prev) => ({ ...prev, hideNsec: next }))
+									applySecurity({ ...security, hideNsec: next })
 								}
 								label="Keep signing keys local"
 								description="Your secret key never reaches a server or a prompt."
@@ -326,7 +380,7 @@ function SettingsPage() {
 								size="sm"
 								variant="secondary"
 								className="w-full"
-								onClick={() => setNotice("All other sessions were signed out.")}
+								onClick={() => void signOutEverywhere()}
 							>
 								Sign out everywhere
 							</Button>
@@ -344,14 +398,10 @@ function SettingsPage() {
 										size="sm"
 										variant="danger"
 										className="flex-1"
-										onClick={() => {
-											setConfirmDelete(false);
-											setNotice(
-												"Deletion is blocked until your primary key signs the request.",
-											);
-										}}
+										disabled={deleting}
+										onClick={() => void deleteAccount()}
 									>
-										Confirm
+										{deleting ? "Deleting…" : "Confirm"}
 									</Button>
 								</div>
 							) : (
@@ -361,13 +411,13 @@ function SettingsPage() {
 									className="w-full"
 									onClick={() => setConfirmDelete(true)}
 								>
-									Delete workspace
+									Delete account
 								</Button>
 							)}
 						</div>
 						<p className="mt-3 text-xs leading-relaxed">
-							Deleting removes agents, keys, and inbox history. Exports stay
-							valid.
+							Deleting removes your agents, keys, inbox history, invoices, and
+							posts. This cannot be undone.
 						</p>
 					</Card>
 				</div>

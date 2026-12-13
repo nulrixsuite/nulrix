@@ -20,11 +20,10 @@ import {
 	Stat,
 } from "../components/ui";
 import {
+	availableBalance,
 	type DeliveryStatus,
 	formatMoney,
 	formatNumber,
-	RELAYS,
-	WALLET_BALANCE,
 } from "../lib/data";
 import { useAppStore } from "../lib/store";
 
@@ -45,7 +44,7 @@ const stageMeta: Array<{
 ];
 
 function Overview() {
-	const { inbox, agents } = useAppStore();
+	const { inbox, agents, invoices, payouts, profile } = useAppStore();
 	const { open } = useRail();
 
 	const queue = inbox.filter(
@@ -55,7 +54,8 @@ function Overview() {
 		(agent) => agent.status === "active",
 	).length;
 	const pausedAgents = agents.length - activeAgents;
-	const acked = 1284 + inbox.filter((item) => item.status === "acked").length;
+	const acked = inbox.filter((item) => item.status === "acked").length;
+	const balance = availableBalance(invoices, payouts);
 
 	const stats = [
 		{
@@ -65,14 +65,14 @@ function Overview() {
 			to: "/app/inbox" as const,
 		},
 		{
-			label: "Delivered today",
+			label: "Delivered",
 			value: formatNumber(acked),
-			hint: "Acked across every agent",
+			hint: "Acked in this workspace",
 			to: "/app/inbox" as const,
 		},
 		{
 			label: "Wallet balance",
-			value: formatMoney(WALLET_BALANCE),
+			value: formatMoney(balance),
 			hint: "Available for payout",
 			to: "/app/wallet" as const,
 		},
@@ -197,6 +197,11 @@ function Overview() {
 									</span>
 								</button>
 							))}
+							{inbox.length === 0 && (
+								<p className="border-t border-line px-5 py-8 text-center text-sm">
+									No intents yet. Open the inbox to queue the first one.
+								</p>
+							)}
 						</div>
 					</Card>
 				</div>
@@ -249,7 +254,7 @@ function Overview() {
 							description="Canonical events propagate through these relays."
 						/>
 						<div className="mt-4 space-y-2.5">
-							{RELAYS.map((relay) => (
+							{profile.relays.map((relay) => (
 								<div
 									key={relay.name}
 									className="flex items-center justify-between gap-3"
@@ -268,6 +273,12 @@ function Overview() {
 									<span className="tabular-nums text-xs">{relay.latency}</span>
 								</div>
 							))}
+							{profile.relays.length === 0 && (
+								<p className="text-xs leading-relaxed">
+									No relays configured yet. Add one in settings to start
+									publishing.
+								</p>
+							)}
 						</div>
 						<Link
 							to="/app/settings"

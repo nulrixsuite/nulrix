@@ -4,123 +4,126 @@ import {
 	useCallback,
 	useContext,
 	useMemo,
-	useRef,
 	useState,
 } from "react";
+import type { SessionUser } from "../server/session";
 import {
-	AGENTS,
-	type Agent,
-	type AgentStatus,
-	API_KEYS,
-	type ApiKey,
-	type DeliveryStatus,
-	INBOX_ITEMS,
-	INVOICES,
-	type InboxItem,
-	type Invoice,
-	type InvoiceStatus,
-	POSTS,
-	type Post,
-	type Scope,
-	SELF,
+	addRelayFn,
+	createAgentFn,
+	createApiKeyFn,
+	createIntentFn,
+	createInvoiceFn,
+	createPostFn,
+	createReplyFn,
+	removeRelayFn,
+	requestPayoutFn,
+	revokeApiKeyFn,
+	saveProfileFn,
+	saveSettingsFn,
+	setAgentScopesFn,
+	setAgentStatusFn,
+	setIntentStatusFn,
+	setInvoiceStatusFn,
+} from "../server/workspace";
+import type {
+	Agent,
+	AgentStatus,
+	ApiKey,
+	DeliveryStatus,
+	InboxItem,
+	Invoice,
+	InvoiceStatus,
+	Payout,
+	Post,
+	Profile,
+	Relay,
+	Scope,
+	SecurityPrefs,
+	WorkspacePrefs,
+	WorkspaceSnapshot,
 } from "./data";
 
-function leaseFor(status: DeliveryStatus) {
-	switch (status) {
-		case "received":
-			return "claimable";
-		case "claimed":
-			return "expires in 10m";
-		case "running":
-			return "expires in 5m";
-		case "acked":
-			return "settled";
-		case "failed":
-			return "retry available";
-	}
-}
+type Self = {
+	name: string;
+	email: string;
+	npub: string | null;
+};
 
-function slug(name: string) {
-	const value = name
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "")
-		.slice(0, 6);
-	return value || "agent";
-}
-
-type AppStore = {
-	inbox: InboxItem[];
-	invoices: Invoice[];
-	posts: Post[];
-	agents: Agent[];
-	apiKeys: ApiKey[];
-	setInboxStatus: (id: string, status: DeliveryStatus) => void;
+type AppStore = WorkspaceSnapshot & {
+	self: Self;
+	setInboxStatus: (id: string, status: DeliveryStatus) => Promise<void>;
 	addInboxItem: (input: {
 		subject: string;
 		to: string;
 		payload: string;
-	}) => InboxItem;
+	}) => Promise<InboxItem>;
 	addInvoice: (input: {
 		customer: string;
 		amount: number;
 		memo: string;
-	}) => Invoice;
-	setInvoiceStatus: (id: string, status: InvoiceStatus) => void;
-	addPost: (content: string) => void;
-	addReply: (postId: string, content: string) => void;
+	}) => Promise<Invoice>;
+	setInvoiceStatus: (id: string, status: InvoiceStatus) => Promise<void>;
+	requestPayout: (amount: number, destination: string) => Promise<Payout>;
+	addPost: (content: string) => Promise<void>;
+	addReply: (postId: string, content: string) => Promise<void>;
 	addAgent: (input: {
 		name: string;
 		description: string;
 		scopes: Scope[];
-	}) => Agent;
-	setAgentStatus: (id: string, status: AgentStatus) => void;
-	setAgentScopes: (id: string, scopes: Scope[]) => void;
+		npub: string;
+	}) => Promise<Agent>;
+	setAgentStatus: (id: string, status: AgentStatus) => Promise<void>;
+	setAgentScopes: (id: string, scopes: Scope[]) => Promise<void>;
 	addApiKey: (input: {
 		name: string;
 		scopes: Scope[];
-		rawKey: string;
-	}) => ApiKey;
-	revokeApiKey: (id: string) => void;
+	}) => Promise<{ key: ApiKey; raw: string }>;
+	revokeApiKey: (id: string) => Promise<void>;
+	saveProfile: (input: {
+		name: string;
+		npub: string;
+		bio: string;
+	}) => Promise<void>;
+	saveSettings: (
+		prefs: WorkspacePrefs,
+		security: SecurityPrefs,
+	) => Promise<void>;
+	addRelay: (name: string) => Promise<void>;
+	removeRelay: (name: string) => Promise<void>;
 };
 
 const AppStoreContext = createContext<AppStore | null>(null);
 
-export function AppStoreProvider({ children }: { children: ReactNode }) {
-	const [inbox, setInbox] = useState<InboxItem[]>(INBOX_ITEMS);
-	const [invoices, setInvoices] = useState<Invoice[]>(INVOICES);
-	const [posts, setPosts] = useState<Post[]>(POSTS);
-	const [agents, setAgents] = useState<Agent[]>(AGENTS);
-	const [apiKeys, setApiKeys] = useState<ApiKey[]>(API_KEYS);
-	const seq = useRef(2100);
+export function AppStoreProvider({
+	user,
+	snapshot,
+	children,
+}: {
+	user: SessionUser;
+	snapshot: WorkspaceSnapshot;
+	children: ReactNode;
+}) {
+	const [inbox, setInbox] = useState<InboxItem[]>(snapshot.inbox);
+	const [invoices, setInvoices] = useState<Invoice[]>(snapshot.invoices);
+	const [payouts, setPayouts] = useState<Payout[]>(snapshot.payouts);
+	const [posts, setPosts] = useState<Post[]>(snapshot.posts);
+	const [agents, setAgents] = useState<Agent[]>(snapshot.agents);
+	const [apiKeys, setApiKeys] = useState<ApiKey[]>(snapshot.apiKeys);
+	const [profile, setProfile] = useState<Profile>(snapshot.profile);
 
-	const setInboxStatus = useCallback((id: string, status: DeliveryStatus) => {
-		setInbox((prev) =>
-			prev.map((item) =>
-				item.id === id ? { ...item, status, lease: leaseFor(status) } : item,
-			),
-		);
-	}, []);
+	const setInboxStatus = useCallback(
+		async (id: string, status: DeliveryStatus) => {
+			await setIntentStatusFn({ data: { id, status } });
+			setInbox((prev) =>
+				prev.map((item) => (item.id === id ? { ...item, status } : item)),
+			);
+		},
+		[],
+	);
 
 	const addInboxItem = useCallback(
-		(input: { subject: string; to: string; payload: string }) => {
-			const id = `intent-${seq.current++}`;
-			const payload = input.payload.trim();
-			const item: InboxItem = {
-				id,
-				subject: input.subject.trim() || "Console test intent",
-				from: "You",
-				to: input.to.trim() || "npub1nulrix7k2m4q8w3…desk",
-				preview:
-					payload.slice(0, 96) || "A new intent queued from the console.",
-				kind: "kind:1059",
-				size: `${Math.max(1, payload.length)} B`,
-				receivedAt: "just now",
-				status: "received",
-				lease: "claimable",
-				payload:
-					payload ||
-					'{\n  "protocol_version": "tmp/1.2",\n  "intent": "console.test"\n}',
-			};
+		async (input: { subject: string; to: string; payload: string }) => {
+			const item = await createIntentFn({ data: input });
 			setInbox((prev) => [item, ...prev]);
 			return item;
 		},
@@ -128,120 +131,93 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 	);
 
 	const addInvoice = useCallback(
-		(input: { customer: string; amount: number; memo: string }) => {
-			const id = `NRX-${seq.current++}`;
-			const invoice: Invoice = {
-				id,
-				customer: input.customer.trim() || "unnamed.customer",
-				amount: input.amount,
-				currency: "USD",
-				status: "waiting",
-				createdAt: "Just now",
-				method: "USDC · Base",
-				memo: input.memo.trim() || "Console invoice",
-			};
+		async (input: { customer: string; amount: number; memo: string }) => {
+			const invoice = await createInvoiceFn({ data: input });
 			setInvoices((prev) => [invoice, ...prev]);
 			return invoice;
 		},
 		[],
 	);
 
-	const setInvoiceStatus = useCallback((id: string, status: InvoiceStatus) => {
-		setInvoices((prev) =>
-			prev.map((invoice) =>
-				invoice.id === id ? { ...invoice, status } : invoice,
-			),
-		);
-	}, []);
+	const setInvoiceStatus = useCallback(
+		async (id: string, status: InvoiceStatus) => {
+			await setInvoiceStatusFn({ data: { id, status } });
+			setInvoices((prev) =>
+				prev.map((invoice) =>
+					invoice.id === id ? { ...invoice, status } : invoice,
+				),
+			);
+		},
+		[],
+	);
 
-	const addPost = useCallback((content: string) => {
-		const post: Post = {
-			id: `post-${seq.current++}`,
-			author: SELF.name,
-			npub: SELF.npub,
-			content: content.trim(),
-			tags: ["note"],
-			createdAt: "just now",
-			boosts: 0,
-			zaps: 0,
-			replies: [],
-		};
+	const requestPayout = useCallback(
+		async (amount: number, destination: string) => {
+			const payout = await requestPayoutFn({ data: { amount, destination } });
+			setPayouts((prev) => [payout, ...prev]);
+			return payout;
+		},
+		[],
+	);
+
+	const addPost = useCallback(async (content: string) => {
+		const post = await createPostFn({ data: { content } });
 		setPosts((prev) => [post, ...prev]);
 	}, []);
 
-	const addReply = useCallback((postId: string, content: string) => {
+	const addReply = useCallback(async (postId: string, content: string) => {
+		const reply = await createReplyFn({ data: { postId, content } });
 		setPosts((prev) =>
 			prev.map((post) =>
 				post.id === postId
-					? {
-							...post,
-							replies: [
-								...post.replies,
-								{
-									id: `reply-${seq.current++}`,
-									author: SELF.name,
-									npub: SELF.npub,
-									content: content.trim(),
-									createdAt: "just now",
-								},
-							],
-						}
+					? { ...post, replies: [...post.replies, reply] }
 					: post,
 			),
 		);
 	}, []);
 
 	const addAgent = useCallback(
-		(input: { name: string; description: string; scopes: Scope[] }) => {
-			const id = `agent-${seq.current++}`;
-			const agent: Agent = {
-				id,
-				name: input.name.trim(),
-				npub: `npub1${slug(input.name)}7k…${String(seq.current).slice(-3)}`,
-				description:
-					input.description.trim() ||
-					"A new agent connected to this workspace.",
-				status: "active",
-				scopes: input.scopes,
-				lastSeen: "just now",
-			};
+		async (input: {
+			name: string;
+			description: string;
+			scopes: Scope[];
+			npub: string;
+		}) => {
+			const agent = await createAgentFn({ data: input });
 			setAgents((prev) => [agent, ...prev]);
 			return agent;
 		},
 		[],
 	);
 
-	const setAgentStatus = useCallback((id: string, status: AgentStatus) => {
-		setAgents((prev) =>
-			prev.map((agent) => (agent.id === id ? { ...agent, status } : agent)),
-		);
-	}, []);
+	const setAgentStatus = useCallback(
+		async (id: string, status: AgentStatus) => {
+			await setAgentStatusFn({ data: { id, status } });
+			setAgents((prev) =>
+				prev.map((agent) => (agent.id === id ? { ...agent, status } : agent)),
+			);
+		},
+		[],
+	);
 
-	const setAgentScopes = useCallback((id: string, scopes: Scope[]) => {
+	const setAgentScopes = useCallback(async (id: string, scopes: Scope[]) => {
+		await setAgentScopesFn({ data: { id, scopes } });
 		setAgents((prev) =>
 			prev.map((agent) => (agent.id === id ? { ...agent, scopes } : agent)),
 		);
 	}, []);
 
 	const addApiKey = useCallback(
-		(input: { name: string; scopes: Scope[]; rawKey: string }) => {
-			const id = `key-${seq.current++}`;
-			const key: ApiKey = {
-				id,
-				name: input.name.trim(),
-				preview: `${input.rawKey.slice(0, 13)}…${input.rawKey.slice(-4)}`,
-				scopes: input.scopes,
-				createdAt: "Just now",
-				lastUsed: "Never",
-				status: "active",
-			};
-			setApiKeys((prev) => [key, ...prev]);
-			return key;
+		async (input: { name: string; scopes: Scope[] }) => {
+			const result = await createApiKeyFn({ data: input });
+			setApiKeys((prev) => [result.key, ...prev]);
+			return result;
 		},
 		[],
 	);
 
-	const revokeApiKey = useCallback((id: string) => {
+	const revokeApiKey = useCallback(async (id: string) => {
+		await revokeApiKeyFn({ data: { id } });
 		setApiKeys((prev) =>
 			prev.map((key) =>
 				key.id === id ? { ...key, status: "revoked" as const } : key,
@@ -249,10 +225,54 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 		);
 	}, []);
 
+	const saveProfile = useCallback(
+		async (input: { name: string; npub: string; bio: string }) => {
+			await saveProfileFn({ data: input });
+			setProfile((prev) => ({
+				...prev,
+				name: input.name.trim(),
+				npub: input.npub.trim() || null,
+				bio: input.bio.trim(),
+			}));
+		},
+		[],
+	);
+
+	const saveSettings = useCallback(
+		async (prefs: WorkspacePrefs, security: SecurityPrefs) => {
+			setProfile((prev) => ({ ...prev, prefs, security }));
+			await saveSettingsFn({ data: { prefs, security } });
+		},
+		[],
+	);
+
+	const addRelay = useCallback(async (name: string) => {
+		const relays: Relay[] = await addRelayFn({ data: { name } });
+		setProfile((prev) => ({ ...prev, relays }));
+	}, []);
+
+	const removeRelay = useCallback(async (name: string) => {
+		const relays: Relay[] = await removeRelayFn({ data: { name } });
+		setProfile((prev) => ({ ...prev, relays }));
+	}, []);
+
+	const self = useMemo<Self>(
+		() => ({
+			name: profile.name,
+			email: profile.email || user.email,
+			npub: profile.npub,
+		}),
+		[profile.name, profile.email, profile.npub, user.email],
+	);
+
 	const value = useMemo<AppStore>(
 		() => ({
+			self,
+			profile,
 			inbox,
 			invoices,
+			subscriptions: snapshot.subscriptions,
+			payouts,
 			posts,
 			agents,
 			apiKeys,
@@ -260,6 +280,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 			addInboxItem,
 			addInvoice,
 			setInvoiceStatus,
+			requestPayout,
 			addPost,
 			addReply,
 			addAgent,
@@ -267,10 +288,18 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 			setAgentScopes,
 			addApiKey,
 			revokeApiKey,
+			saveProfile,
+			saveSettings,
+			addRelay,
+			removeRelay,
 		}),
 		[
+			self,
+			profile,
 			inbox,
 			invoices,
+			snapshot.subscriptions,
+			payouts,
 			posts,
 			agents,
 			apiKeys,
@@ -278,6 +307,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 			addInboxItem,
 			addInvoice,
 			setInvoiceStatus,
+			requestPayout,
 			addPost,
 			addReply,
 			addAgent,
@@ -285,6 +315,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 			setAgentScopes,
 			addApiKey,
 			revokeApiKey,
+			saveProfile,
+			saveSettings,
+			addRelay,
+			removeRelay,
 		],
 	);
 

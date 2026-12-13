@@ -15,7 +15,7 @@ import {
 	Tag,
 	Textarea,
 } from "../components/ui";
-import { type Post, RELAYS, SELF } from "../lib/data";
+import type { Post } from "../lib/data";
 import { useAppStore } from "../lib/store";
 
 export const Route = createFileRoute("/app/mesh")({
@@ -31,7 +31,7 @@ const FILTERS: Array<{ id: FeedFilter; label: string }> = [
 ];
 
 function MeshPage() {
-	const { posts, agents, addPost } = useAppStore();
+	const { posts, agents, addPost, self, profile } = useAppStore();
 	const { open } = useRail();
 	const [filter, setFilter] = useState<FeedFilter>("all");
 	const [query, setQuery] = useState("");
@@ -41,7 +41,7 @@ function MeshPage() {
 	const visible = posts.filter((post) => {
 		const byFilter =
 			filter === "all" ||
-			(filter === "following" && post.author !== SELF.name) ||
+			(filter === "following" && post.author !== self.name) ||
 			(filter === "threads" && post.replies.length > 0);
 		const byQuery =
 			term.length === 0 ||
@@ -61,10 +61,15 @@ function MeshPage() {
 		));
 	}
 
-	function publish() {
-		if (!draft.trim()) return;
-		addPost(draft);
+	async function publish() {
+		const content = draft.trim();
+		if (!content) return;
 		setDraft("");
+		try {
+			await addPost(content);
+		} catch {
+			setDraft(content);
+		}
 	}
 
 	return (
@@ -78,7 +83,7 @@ function MeshPage() {
 				<div className="min-w-0 space-y-4 @4xl:col-span-2">
 					<Card className="p-4">
 						<div className="flex gap-3">
-							<Monogram name={SELF.name} />
+							<Monogram name={self.name} />
 							<div className="min-w-0 flex-1">
 								<Textarea
 									value={draft}
@@ -89,7 +94,8 @@ function MeshPage() {
 								/>
 								<div className="mt-2 flex items-center justify-between gap-3">
 									<p className="min-w-0 truncate text-xs">
-										Posting as {SELF.name} · {SELF.npub}
+										Posting as {self.name}
+										{self.npub ? ` · ${self.npub}` : " · no public handle set"}
 									</p>
 									<Button
 										size="sm"
@@ -190,7 +196,7 @@ function MeshPage() {
 					<Card className="p-5">
 						<SectionHeader title="Feed sources" />
 						<div className="mt-4 space-y-2.5">
-							{RELAYS.map((relay) => (
+							{profile.relays.map((relay) => (
 								<div
 									key={relay.name}
 									className="flex items-center justify-between gap-3 text-xs"
@@ -207,6 +213,11 @@ function MeshPage() {
 									<span className="tabular-nums">{relay.latency}</span>
 								</div>
 							))}
+							{profile.relays.length === 0 && (
+								<p className="text-xs leading-relaxed">
+									No feed sources yet. Add a relay in settings.
+								</p>
+							)}
 						</div>
 					</Card>
 				</div>
@@ -274,11 +285,16 @@ function ThreadPanel({ id, controls }: { id: string; controls: RailControls }) {
 		);
 	}
 
-	function submit(event: React.FormEvent<HTMLFormElement>) {
+	async function submit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (!post || !reply.trim()) return;
-		addReply(post.id, reply);
+		const content = reply.trim();
 		setReply("");
+		try {
+			await addReply(post.id, content);
+		} catch {
+			setReply(content);
+		}
 	}
 
 	return (

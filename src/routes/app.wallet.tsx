@@ -19,15 +19,11 @@ import {
 	Textarea,
 } from "../components/ui";
 import {
+	availableBalance,
 	formatMoney,
 	type Invoice,
 	type InvoiceStatus,
 	invoiceBreakdown,
-	NEXT_PAYOUT,
-	PLATFORM_FEES,
-	SELF,
-	SUBSCRIPTIONS,
-	WALLET_BALANCE,
 } from "../lib/data";
 import { useAppStore } from "../lib/store";
 
@@ -35,14 +31,20 @@ export const Route = createFileRoute("/app/wallet")({
 	component: WalletPage,
 });
 
-const recurring = SUBSCRIPTIONS.filter(
-	(subscription) => subscription.status === "active",
-).reduce((total, subscription) => total + subscription.amount, 0);
-
 function WalletPage() {
-	const { invoices } = useAppStore();
+	const { invoices, subscriptions, payouts, self } = useAppStore();
 	const { open } = useRail();
 	const [notice, setNotice] = useState<string | null>(null);
+
+	const recurring = subscriptions
+		.filter((subscription) => subscription.status === "active")
+		.reduce((total, subscription) => total + subscription.amount, 0);
+	const balance = availableBalance(invoices, payouts);
+	const finished = invoices.filter((invoice) => invoice.status === "finished");
+	const fees = finished.reduce((total, invoice) => {
+		const breakdown = invoiceBreakdown(invoice);
+		return total + breakdown.gateway + breakdown.network + breakdown.platform;
+	}, 0);
 
 	function openInvoice(id: string) {
 		open("invoice-detail", 560, (controls) => (
@@ -67,9 +69,11 @@ function WalletPage() {
 		open("payout-request", 420, (controls) => (
 			<PayoutPanel
 				controls={controls}
+				balance={balance}
+				destination={self.npub ?? ""}
 				onRequested={(amount) =>
 					setNotice(
-						`Payout of ${formatMoney(amount)} requested. Funds arrive on ${NEXT_PAYOUT}.`,
+						`Payout of ${formatMoney(amount)} recorded. It will be reviewed before settlement.`,
 					)
 				}
 			/>
@@ -79,23 +83,23 @@ function WalletPage() {
 	const stats = [
 		{
 			label: "Available balance",
-			value: formatMoney(WALLET_BALANCE),
-			hint: "Ready to withdraw",
+			value: formatMoney(balance),
+			hint: "Settled invoice net",
 		},
 		{
-			label: "Fees this month",
-			value: formatMoney(PLATFORM_FEES),
-			hint: "Recorded before payout",
+			label: "Fees recorded",
+			value: formatMoney(fees),
+			hint: "Gateway, network, and platform",
 		},
 		{
 			label: "Recurring revenue",
 			value: `${formatMoney(recurring)}/mo`,
-			hint: `${SUBSCRIPTIONS.length} subscriptions`,
+			hint: `${subscriptions.length} subscriptions`,
 		},
 		{
-			label: "Next payout",
-			value: NEXT_PAYOUT,
-			hint: "All settled invoices included",
+			label: "Payout requests",
+			value: String(payouts.length),
+			hint: "Awaiting settlement",
 		},
 	];
 
@@ -181,42 +185,68 @@ function WalletPage() {
 								<ChevronRightIcon size={14} className="shrink-0" />
 							</button>
 						))}
+						{invoices.length === 0 && (
+							<p className="border-t border-line px-5 py-10 text-center text-sm">
+								No invoices yet. Create one to start a payable ledger.
+							</p>
+						)}
 					</div>
 				</Card>
 
 				<div className="space-y-6">
 					<Card className="p-5">
-						<SectionHeader
-							title="Payouts"
-							action={<Badge tone="secure">ready</Badge>}
-						/>
-						<p className="mt-4 text-xs">Next payout · {NEXT_PAYOUT}</p>
+						<SectionHeader title="Payouts" />
+						<p className="mt-4 text-xs">Available to withdraw</p>
 						<p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
-							{formatMoney(WALLET_BALANCE)}
+							{formatMoney(balance)}
 						</p>
 						<p className="mt-3 text-xs leading-relaxed">
-							Routed to your handle. A flat 0.80 USD network fee applies at
-							settlement.
+							Payouts deduct from settled invoice net and are recorded here
+							before settlement.
 						</p>
 						<Button
 							size="sm"
 							variant="secondary"
 							className="mt-4 w-full"
 							onClick={openPayout}
+							disabled={balance <= 0}
 						>
 							Request payout
 						</Button>
+						{payouts.length > 0 && (
+							<div className="mt-4 divide-y divide-line border-t border-line">
+								{payouts.slice(0, 4).map((payout) => (
+									<div
+										key={payout.id}
+										className="flex items-center justify-between gap-3 py-2.5 text-xs"
+									>
+										<div className="min-w-0">
+											<p className="font-medium tabular-nums">
+												{formatMoney(payout.amount)}
+											</p>
+											<p className="truncate font-mono text-[11px]">
+												{payout.destination}
+											</p>
+										</div>
+										<div className="shrink-0 text-right">
+											<p className="capitalize">{payout.status}</p>
+											<p>{payout.createdAt}</p>
+										</div>
+									</div>
+								))}
+							</div>
+						)}
 					</Card>
 
 					<Card>
 						<div className="px-5 py-4">
 							<SectionHeader
 								title="Subscriptions"
-								action={<Badge>{SUBSCRIPTIONS.length}</Badge>}
+								action={<Badge>{subscriptions.length}</Badge>}
 							/>
 						</div>
 						<div>
-							{SUBSCRIPTIONS.map((subscription) => (
+							{subscriptions.map((subscription) => (
 								<div
 									key={subscription.id}
 									className="border-t border-line px-5 py-3.5"
@@ -244,6 +274,11 @@ function WalletPage() {
 									</div>
 								</div>
 							))}
+							{subscriptions.length === 0 && (
+								<p className="border-t border-line px-5 py-8 text-center text-sm">
+									No subscriptions yet.
+								</p>
+							)}
 						</div>
 					</Card>
 				</div>
@@ -297,7 +332,7 @@ function InvoicePanel({
 							size="sm"
 							onClick={() => setInvoiceStatus(invoice.id, "confirming")}
 						>
-							Simulate payment
+							Confirm payment
 						</Button>
 					)}
 					{invoice.status === "confirming" && (
@@ -305,7 +340,7 @@ function InvoicePanel({
 							size="sm"
 							onClick={() => setInvoiceStatus(invoice.id, "finished")}
 						>
-							Mark finished
+							Mark paid
 						</Button>
 					)}
 				</div>
@@ -400,11 +435,12 @@ function NewInvoicePanel({
 }) {
 	const { addInvoice } = useAppStore();
 	const [customer, setCustomer] = useState("");
-	const [amount, setAmount] = useState("240");
+	const [amount, setAmount] = useState("");
 	const [memo, setMemo] = useState("");
 	const [error, setError] = useState<string | null>(null);
+	const [pending, setPending] = useState(false);
 
-	function submit(event: React.FormEvent<HTMLFormElement>) {
+	async function submit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const parsed = Number(amount);
 		if (!customer.trim()) {
@@ -415,9 +451,20 @@ function NewInvoicePanel({
 			setError("Enter an amount greater than zero.");
 			return;
 		}
-		const invoice = addInvoice({ customer, amount: parsed, memo });
-		onCreated(invoice);
-		controls.close();
+		setPending(true);
+		try {
+			const invoice = await addInvoice({ customer, amount: parsed, memo });
+			onCreated(invoice);
+			controls.close();
+		} catch (failure) {
+			setError(
+				failure instanceof Error
+					? failure.message
+					: "Could not create invoice.",
+			);
+		} finally {
+			setPending(false);
+		}
 	}
 
 	return (
@@ -441,6 +488,7 @@ function NewInvoicePanel({
 						step="0.01"
 						value={amount}
 						onChange={(event) => setAmount(event.target.value)}
+						placeholder="0.00"
 					/>
 				</Field>
 				<Field label="Memo">
@@ -456,8 +504,8 @@ function NewInvoicePanel({
 						{error}
 					</p>
 				)}
-				<Button type="submit" className="w-full">
-					Create invoice
+				<Button type="submit" className="w-full" disabled={pending}>
+					{pending ? "Creating…" : "Create invoice"}
 				</Button>
 				<p className="text-xs leading-relaxed">
 					Gateway, network, platform, and net payout lines are computed at
@@ -470,35 +518,57 @@ function NewInvoicePanel({
 
 function PayoutPanel({
 	controls,
+	balance,
+	destination: initialDestination,
 	onRequested,
 }: {
 	controls: RailControls;
+	balance: number;
+	destination: string;
 	onRequested: (amount: number) => void;
 }) {
-	const [amount, setAmount] = useState(WALLET_BALANCE.toFixed(2));
-	const [destination, setDestination] = useState(SELF.npub);
+	const { requestPayout } = useAppStore();
+	const [amount, setAmount] = useState(balance.toFixed(2));
+	const [destination, setDestination] = useState(initialDestination);
 	const [error, setError] = useState<string | null>(null);
+	const [pending, setPending] = useState(false);
 
-	function submit(event: React.FormEvent<HTMLFormElement>) {
+	async function submit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const parsed = Number(amount);
 		if (!Number.isFinite(parsed) || parsed <= 0) {
 			setError("Enter an amount greater than zero.");
 			return;
 		}
-		if (parsed > WALLET_BALANCE) {
+		if (parsed > balance) {
 			setError("That is more than your available balance.");
 			return;
 		}
-		onRequested(parsed);
-		controls.close();
+		if (!destination.trim()) {
+			setError("Add a destination for the payout.");
+			return;
+		}
+		setPending(true);
+		try {
+			await requestPayout(parsed, destination);
+			onRequested(parsed);
+			controls.close();
+		} catch (failure) {
+			setError(
+				failure instanceof Error
+					? failure.message
+					: "Could not request payout.",
+			);
+		} finally {
+			setPending(false);
+		}
 	}
 
 	return (
 		<RailPanel
 			controls={controls}
 			title="Request payout"
-			subtitle={`Available ${formatMoney(WALLET_BALANCE)}`}
+			subtitle={`Available ${formatMoney(balance)}`}
 		>
 			<form onSubmit={submit} className="space-y-4">
 				<Field label="Amount (USD)">
@@ -514,6 +584,7 @@ function PayoutPanel({
 					<Input
 						value={destination}
 						onChange={(event) => setDestination(event.target.value)}
+						placeholder="npub1…"
 						className="font-mono text-xs"
 					/>
 				</Field>
@@ -523,8 +594,8 @@ function PayoutPanel({
 						<span className="tabular-nums">$0.80</span>
 					</div>
 					<div className="mt-1.5 flex items-center justify-between">
-						<span>Arrives</span>
-						<span className="font-semibold">{NEXT_PAYOUT}</span>
+						<span>Settlement</span>
+						<span className="font-semibold">After review</span>
 					</div>
 				</div>
 				{error && (
@@ -532,8 +603,8 @@ function PayoutPanel({
 						{error}
 					</p>
 				)}
-				<Button type="submit" className="w-full">
-					Request payout
+				<Button type="submit" className="w-full" disabled={pending}>
+					{pending ? "Recording…" : "Request payout"}
 				</Button>
 			</form>
 		</RailPanel>

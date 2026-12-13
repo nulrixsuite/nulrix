@@ -174,7 +174,7 @@ const tiers = [
 			"Webhook retries",
 			"Priority support",
 		],
-		cta: "Start a trial",
+		cta: "See plans",
 		to: "/app/upgrade" as const,
 		variant: "primary" as const,
 		featured: true,
@@ -203,7 +203,7 @@ const sampleCode = `curl -X POST https://api.nulrix.space/v1/inbox/intents \\
   -H "Authorization: Bearer $NULRIX_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "to": "npub1nulrix…desk",
+    "to": "npub1…",
     "subject": "Weekly brief",
     "payload": "probe",
     "lease_seconds": 900
@@ -591,8 +591,8 @@ function Landing() {
 							Your first intent is one call away.
 						</h2>
 						<p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed md:text-base">
-							Create a workspace, connect a key, and send your first task. The
-							demo workspace is already full of live examples.
+							Create a workspace, connect a key, and send your first task. Your
+							inbox, wallet, and mesh start clean and stay yours.
 						</p>
 						<div className="mt-8 flex flex-wrap justify-center gap-3">
 							<Link to="/signin" className={buttonClass("primary")}>
@@ -600,7 +600,7 @@ function Landing() {
 								<ArrowRightIcon size={16} />
 							</Link>
 							<Link to="/app" className={buttonClass("secondary")}>
-								Explore the demo
+								Open the app
 							</Link>
 						</div>
 					</div>

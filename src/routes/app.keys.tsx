@@ -39,15 +39,6 @@ const SCOPE_NOTES: Record<Scope, string> = {
 	"mesh:write": "Publish posts and replies",
 };
 
-function generateRawKey() {
-	const bytes = new Uint8Array(24);
-	crypto.getRandomValues(bytes);
-	const body = Array.from(bytes, (byte) =>
-		byte.toString(16).padStart(2, "0"),
-	).join("");
-	return `nrx_live_${body}`;
-}
-
 function KeysPage() {
 	const { apiKeys, revokeApiKey } = useAppStore();
 	const { open } = useRail();
@@ -137,6 +128,11 @@ function KeysPage() {
 									<ChevronRightIcon size={14} className="shrink-0" />
 								</button>
 							))}
+							{apiKeys.length === 0 && (
+								<p className="border-t border-line px-5 py-10 text-center text-sm">
+									No keys yet. Create one to authenticate an agent or worker.
+								</p>
+							)}
 						</div>
 					</Card>
 				</div>
@@ -351,6 +347,7 @@ function CreateKeyPanel({ controls }: { controls: RailControls }) {
 	const [created, setCreated] = useState<{ key: ApiKey; raw: string } | null>(
 		null,
 	);
+	const [pending, setPending] = useState(false);
 
 	function toggleScope(scope: Scope) {
 		setScopes((prev) =>
@@ -360,7 +357,7 @@ function CreateKeyPanel({ controls }: { controls: RailControls }) {
 		);
 	}
 
-	function submit(event: React.FormEvent<HTMLFormElement>) {
+	async function submit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (!name.trim()) {
 			setError("Name the key so you can tell it apart later.");
@@ -370,9 +367,19 @@ function CreateKeyPanel({ controls }: { controls: RailControls }) {
 			setError("Grant at least one scope.");
 			return;
 		}
-		const raw = generateRawKey();
-		const key = addApiKey({ name, scopes, rawKey: raw });
-		setCreated({ key, raw });
+		setPending(true);
+		try {
+			const result = await addApiKey({ name, scopes });
+			setCreated(result);
+		} catch (failure) {
+			setError(
+				failure instanceof Error
+					? failure.message
+					: "Could not create the key.",
+			);
+		} finally {
+			setPending(false);
+		}
 	}
 
 	if (created) {
@@ -436,8 +443,8 @@ function CreateKeyPanel({ controls }: { controls: RailControls }) {
 						{error}
 					</p>
 				)}
-				<Button type="submit" className="w-full">
-					Create key
+				<Button type="submit" className="w-full" disabled={pending}>
+					{pending ? "Creating…" : "Create key"}
 				</Button>
 			</form>
 		</RailPanel>

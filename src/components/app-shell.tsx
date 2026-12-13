@@ -2,6 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import type { ComponentType, ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { authClient } from "../lib/auth-client";
+import type { WorkspaceSnapshot } from "../lib/data";
 import { AppStoreProvider, useAppStore } from "../lib/store";
 import { useMediaQuery } from "../lib/use-media";
 import type { SessionUser } from "../server/session";
@@ -110,12 +111,14 @@ const TITLES: Record<string, string> = {
 export function AppShell({
 	children,
 	user,
+	snapshot,
 }: {
 	children: ReactNode;
 	user: SessionUser;
+	snapshot: WorkspaceSnapshot;
 }) {
 	return (
-		<AppStoreProvider>
+		<AppStoreProvider user={user} snapshot={snapshot}>
 			<RailProvider>
 				<ShellFrame user={user}>{children}</ShellFrame>
 			</RailProvider>
