@@ -88,7 +88,8 @@ const ERRORS = [
 	},
 	{
 		code: "409",
-		meaning: "The requested status transition is not allowed.",
+		meaning:
+			"The requested status transition is not allowed, or the intent changed since you read it.",
 	},
 	{
 		code: "429",
@@ -204,6 +205,8 @@ function DocsPage() {
 						<p>
 							Delivery is a status machine. Claiming an intent moves it to
 							claimed, then running, then acked. A failed intent can be retried.
+							Transitions are compare-and-set, so two runners claiming at once
+							cannot both win; the loser gets a 409.
 						</p>
 						<div className="flex flex-wrap items-center gap-2">
 							<DeliveryBadge status="received" />
