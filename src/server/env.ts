@@ -13,8 +13,13 @@ export const env = {
 };
 
 export function authSecret(): string {
-	if (env.betterAuthSecret) return env.betterAuthSecret;
-	throw new Error(
-		"Missing BETTER_AUTH_SECRET. Copy .env.example to .env and fill it in.",
-	);
+	if (!env.betterAuthSecret) {
+		throw new Error(
+			"Missing BETTER_AUTH_SECRET. Copy .env.example to .env and fill it in.",
+		);
+	}
+	if (env.betterAuthSecret.length < 32) {
+		throw new Error("BETTER_AUTH_SECRET must be at least 32 characters.");
+	}
+	return env.betterAuthSecret;
 }
