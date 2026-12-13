@@ -4,16 +4,12 @@ import type { DeliveryStatus } from "../../../../../lib/data";
 import { leaseFor } from "../../../../../lib/data";
 import { apiError, authenticate, json } from "../../../../../server/api-auth";
 import { db } from "../../../../../server/db";
-import { canTransition, serializeIntent } from "../../../../../server/intents";
+import {
+	canTransition,
+	DELIVERY_STATUSES,
+	serializeIntent,
+} from "../../../../../server/intents";
 import { intent } from "../../../../../server/schema";
-
-const STATUSES: DeliveryStatus[] = [
-	"received",
-	"claimed",
-	"running",
-	"acked",
-	"failed",
-];
 
 export const Route = createFileRoute("/api/v1/inbox/intents/$id")({
 	server: {
@@ -43,10 +39,10 @@ export const Route = createFileRoute("/api/v1/inbox/intents/$id")({
 				const status = (body as Record<string, unknown>).status;
 				if (
 					typeof status !== "string" ||
-					!STATUSES.includes(status as DeliveryStatus)
+					!DELIVERY_STATUSES.includes(status as DeliveryStatus)
 				) {
 					return apiError(
-						`\`status\` must be one of ${STATUSES.join(", ")}.`,
+						`\`status\` must be one of ${DELIVERY_STATUSES.join(", ")}.`,
 						400,
 					);
 				}

@@ -16,6 +16,14 @@ const TRANSITIONS: Record<DeliveryStatus, DeliveryStatus[]> = {
 	failed: ["received"],
 };
 
+export const DELIVERY_STATUSES: DeliveryStatus[] = [
+	"received",
+	"claimed",
+	"running",
+	"acked",
+	"failed",
+];
+
 export function canTransition(from: DeliveryStatus, to: DeliveryStatus) {
 	return TRANSITIONS[from].includes(to);
 }

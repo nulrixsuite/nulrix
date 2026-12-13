@@ -31,7 +31,12 @@ import {
 } from "../lib/data";
 import { getAuth } from "./auth";
 import { db } from "./db";
-import { canTransition, queueIntent, toInboxItem } from "./intents";
+import {
+	canTransition,
+	DELIVERY_STATUSES,
+	queueIntent,
+	toInboxItem,
+} from "./intents";
 import {
 	agent,
 	apiKey,
@@ -54,13 +59,6 @@ const INVOICE_STATUSES: InvoiceStatus[] = [
 	"expired",
 	"failed",
 	"refunded",
-];
-const DELIVERY_STATUSES: DeliveryStatus[] = [
-	"received",
-	"claimed",
-	"running",
-	"acked",
-	"failed",
 ];
 
 async function requireUser() {
