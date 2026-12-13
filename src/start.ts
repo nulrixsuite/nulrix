@@ -1,4 +1,8 @@
-import { createMiddleware, createStart } from "@tanstack/react-start";
+import {
+	createCsrfMiddleware,
+	createMiddleware,
+	createStart,
+} from "@tanstack/react-start";
 
 const securityHeaders = createMiddleware({ type: "request" }).server(
 	async ({ next }) => {
@@ -19,6 +23,15 @@ const securityHeaders = createMiddleware({ type: "request" }).server(
 	},
 );
 
+const csrf = createCsrfMiddleware({
+	filter: (ctx) => ctx.handlerType === "serverFn",
+	failureResponse: () =>
+		new Response(JSON.stringify({ error: "Request origin not allowed." }), {
+			status: 403,
+			headers: { "content-type": "application/json" },
+		}),
+});
+
 export const startInstance = createStart(() => ({
-	requestMiddleware: [securityHeaders],
+	requestMiddleware: [securityHeaders, csrf],
 }));
