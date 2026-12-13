@@ -136,14 +136,19 @@ function ShellFrame({
 	const [navOpen, setNavOpen] = useState(false);
 	const { topWidth } = useRail();
 	const isDesktop = useMediaQuery("(min-width: 768px)");
+	const { profile } = useAppStore();
+	const identity =
+		profile.name === user.name ? user : { ...user, name: profile.name };
 
 	return (
 		<div className="min-h-dvh bg-panel text-ink">
-			<Topbar user={user} onOpenNav={() => setNavOpen(true)} />
+			<Topbar user={identity} onOpenNav={() => setNavOpen(true)} />
 			<aside className="fixed top-16 bottom-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-panel md:flex">
-				<SidebarNav user={user} />
+				<SidebarNav user={identity} />
 			</aside>
-			{navOpen && <MobileNav user={user} onClose={() => setNavOpen(false)} />}
+			{navOpen && (
+				<MobileNav user={identity} onClose={() => setNavOpen(false)} />
+			)}
 			<div
 				className="pt-16 md:pl-60"
 				style={{ paddingRight: isDesktop ? topWidth : 0 }}
