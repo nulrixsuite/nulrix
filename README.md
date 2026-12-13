@@ -45,6 +45,11 @@ Operational notes:
 - Email verification and password reset need a mail provider and are not wired
   yet. Users can change their password from Settings.
 - Passkeys require HTTPS in production; browsers exempt only `localhost`.
+- API and server function requests emit one JSON line each on stdout (`msg:
+  "request"` or `"request_failed"`). Ship stdout to your log collector.
+- Cookie-backed server function calls are rejected unless `Sec-Fetch-Site`,
+  `Origin`, or `Referer` matches the app origin. Bearer-key API routes are
+  unaffected.
 
 ## Structure
 
