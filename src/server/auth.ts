@@ -1,0 +1,39 @@
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { db } from "./db";
+import { authSecret, env } from "./env";
+import { schema } from "./schema";
+
+let instance: ReturnType<typeof createAuth> | null = null;
+
+function createAuth() {
+	return betterAuth({
+		appName: "Nulrix",
+		baseURL: env.betterAuthUrl,
+		secret: authSecret(),
+		database: drizzleAdapter(db, { provider: "sqlite", schema }),
+		emailAndPassword: { enabled: true },
+		user: {
+			additionalFields: {
+				npub: { type: "string", required: false, input: true },
+			},
+		},
+		session: {
+			expiresIn: 60 * 60 * 24 * 30,
+			updateAge: 60 * 60 * 8,
+			cookieCache: { enabled: true, maxAge: 60 * 5 },
+		},
+		trustedOrigins: [
+			env.betterAuthUrl,
+			"http://localhost:3000",
+			"http://localhost:5173",
+		],
+	});
+}
+
+export function getAuth() {
+	if (!instance) {
+		instance = createAuth();
+	}
+	return instance;
+}
