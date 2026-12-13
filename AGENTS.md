@@ -1,0 +1,25 @@
+# AGENTS.md
+
+## Commit and push policy
+
+- Commit and push after every small, self-contained change. Do not batch unrelated fixes.
+- One logical change per commit. Keep commits reviewable and reversible.
+- Push to `origin main` immediately after each commit; never leave work sitting locally.
+- Never force-push shared history.
+
+## Before pushing
+
+Run these and fix any failures:
+
+```sh
+pnpm exec biome check --write src
+pnpm exec tsc --noEmit
+pnpm build
+```
+
+## Project conventions
+
+- Use pnpm only. Never run npm or yarn.
+- TanStack Start + React 19. Design tokens live in `src/styles.css`; shared primitives in `src/components/ui.tsx`.
+- Keep secret keys (nsec, API keys) out of commits, prompts, and external services.
+- License is AGPL-3.0.
