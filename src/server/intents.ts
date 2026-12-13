@@ -1,0 +1,96 @@
+import { randomUUID } from "node:crypto";
+import { formatRelative, type InboxItem, leaseFor } from "../lib/data";
+import { db } from "./db";
+import { intent } from "./schema";
+
+export function toInboxItem(row: {
+	id: string;
+	subject: string;
+	senderName: string;
+	senderNpub: string;
+	recipientNpub: string;
+	preview: string;
+	kind: string;
+	size: string;
+	payload: string;
+	status: string;
+	lease: string;
+	createdAt: Date;
+}): InboxItem {
+	return {
+		id: row.id,
+		subject: row.subject,
+		from: row.senderName,
+		to: row.recipientNpub,
+		preview: row.preview,
+		kind: row.kind,
+		size: row.size,
+		receivedAt: formatRelative(row.createdAt),
+		status: row.status as InboxItem["status"],
+		lease: row.lease,
+		payload: row.payload,
+	};
+}
+
+export type IntentRecord = {
+	id: string;
+	userId: string;
+	subject: string;
+	senderName: string;
+	senderNpub: string;
+	recipientNpub: string;
+	preview: string;
+	kind: string;
+	size: string;
+	payload: string;
+	status: string;
+	lease: string;
+	createdAt: Date;
+	updatedAt: Date;
+};
+
+export function serializeIntent(row: IntentRecord) {
+	return {
+		id: row.id,
+		subject: row.subject,
+		from: row.senderName,
+		sender_npub: row.senderNpub,
+		to: row.recipientNpub,
+		preview: row.preview,
+		kind: row.kind,
+		size: row.size,
+		status: row.status,
+		lease: row.lease,
+		payload: row.payload,
+		created_at: row.createdAt.toISOString(),
+	};
+}
+
+export async function queueIntent(input: {
+	userId: string;
+	senderName: string;
+	senderNpub: string;
+	subject: string;
+	to: string;
+	payload: string;
+}): Promise<IntentRecord> {
+	const payload = input.payload.trim();
+	const row: IntentRecord = {
+		id: `intent-${randomUUID().slice(0, 8)}`,
+		userId: input.userId,
+		subject: input.subject.trim() || "Untitled intent",
+		senderName: input.senderName,
+		senderNpub: input.senderNpub,
+		recipientNpub: input.to.trim(),
+		preview: payload.slice(0, 96) || "An intent queued from the console.",
+		kind: "kind:1059",
+		size: `${Math.max(1, new TextEncoder().encode(payload).length)} B`,
+		payload: payload || '{\n  "protocol_version": "tmp/1.2"\n}',
+		status: "received",
+		lease: leaseFor("received"),
+		createdAt: new Date(),
+		updatedAt: new Date(),
+	};
+	await db.insert(intent).values(row);
+	return row;
+}

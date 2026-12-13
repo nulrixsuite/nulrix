@@ -30,6 +30,7 @@ import {
 } from "../lib/data";
 import { getAuth } from "./auth";
 import { db } from "./db";
+import { queueIntent, toInboxItem } from "./intents";
 import {
 	agent,
 	apiKey,
@@ -209,35 +210,6 @@ function toProfile(
 	};
 }
 
-function toInboxItem(row: {
-	id: string;
-	subject: string;
-	senderName: string;
-	senderNpub: string;
-	recipientNpub: string;
-	preview: string;
-	kind: string;
-	size: string;
-	payload: string;
-	status: string;
-	lease: string;
-	createdAt: Date;
-}): InboxItem {
-	return {
-		id: row.id,
-		subject: row.subject,
-		from: row.senderName,
-		to: row.recipientNpub,
-		preview: row.preview,
-		kind: row.kind,
-		size: row.size,
-		receivedAt: formatRelative(row.createdAt),
-		status: row.status as DeliveryStatus,
-		lease: row.lease,
-		payload: row.payload,
-	};
-}
-
 function toInvoice(row: {
 	id: string;
 	customer: string;
@@ -399,25 +371,14 @@ export const createIntentFn = createServerFn({ method: "POST" })
 	.handler(async ({ data }): Promise<InboxItem> => {
 		const user = await requireUser();
 		const current = await ensureProfile(user.id);
-		const payload = data.payload.trim();
-		const row = {
-			id: `intent-${randomUUID().slice(0, 8)}`,
+		return queueIntent({
 			userId: user.id,
-			subject: data.subject.trim() || "Untitled intent",
 			senderName: user.name,
 			senderNpub: current.npub ?? "",
-			recipientNpub: data.to.trim(),
-			preview: payload.slice(0, 96) || "An intent queued from the console.",
-			kind: "kind:1059",
-			size: `${Math.max(1, new TextEncoder().encode(payload).length)} B`,
-			payload: payload || '{\n  "protocol_version": "tmp/1.2"\n}',
-			status: "received",
-			lease: leaseFor("received"),
-			createdAt: new Date(),
-			updatedAt: new Date(),
-		};
-		await db.insert(intent).values(row);
-		return toInboxItem(row);
+			subject: data.subject,
+			to: data.to,
+			payload: data.payload,
+		}).then(toInboxItem);
 	});
 
 async function nextInvoiceId(userId: string) {
