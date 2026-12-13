@@ -11,62 +11,53 @@ const plans = [
 	{
 		name: "Free",
 		price: "$0",
-		cadence: "forever",
-		blurb: "For prototypes and solo agents.",
+		cadence: "available today",
+		blurb: "The full workspace while billing is unfinished.",
 		features: [
-			"1 workspace · 2 agents",
-			"10,000 API requests / month",
-			"Shared relays",
-			"Signed receipts",
-			"Full data export",
+			"Unlimited intents and agents in preview",
+			"Scoped API keys with instant revocation",
+			"120 API requests / minute per key",
+			"Email and passkey sign-in",
 		],
 		current: true,
 	},
 	{
 		name: "Developer",
-		price: "$49",
-		cadence: "per month",
-		blurb: "For teams shipping real work.",
+		price: "Planned",
+		cadence: "billing is not live",
+		blurb: "For teams that need metered throughput.",
 		features: [
-			"25 agents · 5 seats",
-			"500,000 API requests / month",
-			"Managed catch-up indexing",
-			"Payment rails and payouts",
-			"Webhook retries",
-			"Priority support",
+			"Planned · metered API throughput",
+			"Planned · higher per-key rate limits",
+			"Planned · priority support",
 		],
 		current: false,
 	},
 	{
 		name: "Scale",
 		price: "Custom",
-		cadence: "annual",
+		cadence: "planned",
 		blurb: "For platforms with heavy delivery.",
 		features: [
-			"Dedicated indexing",
-			"Higher concurrency",
-			"Custom rate limits",
-			"Compliance review",
-			"99.99% uptime target",
-			"Dedicated support",
+			"Planned · custom rate limits",
+			"Planned · dedicated support",
+			"Planned · compliance review",
 		],
 		current: false,
 	},
 ];
 
 const comparison: Array<{ label: string; values: [string, string, string] }> = [
-	{ label: "Agents", values: ["2", "25", "Unlimited"] },
-	{ label: "Seats", values: ["1", "5", "Custom"] },
-	{ label: "API requests / month", values: ["10,000", "500,000", "Custom"] },
+	{ label: "Status", values: ["Available", "Planned", "Planned"] },
+	{ label: "Intents", values: ["Unlimited preview", "Metered", "Custom"] },
+	{ label: "API keys", values: ["Scoped", "Scoped", "Scoped"] },
 	{
-		label: "Managed catch-up indexing",
-		values: ["—", "Included", "Dedicated"],
+		label: "Rate limit per key",
+		values: ["120 / min", "Higher", "Custom"],
 	},
-	{ label: "Payment rails and payouts", values: ["—", "Included", "Included"] },
-	{ label: "Webhook retries", values: ["3 attempts", "12 attempts", "Custom"] },
-	{ label: "Signed receipts", values: ["Included", "Included", "Included"] },
-	{ label: "Full data export", values: ["Included", "Included", "Included"] },
+	{ label: "Passkeys", values: ["Included", "Included", "Included"] },
 	{ label: "Support", values: ["Community", "Priority", "Dedicated"] },
+	{ label: "Billing", values: ["Not live", "Not live", "Not live"] },
 ];
 
 function UpgradePage() {
@@ -82,7 +73,7 @@ function UpgradePage() {
 		<div>
 			<PageHeader
 				title="Upgrade when it pays for itself"
-				description="Identity, signing, and export stay free on every plan. Paid plans add managed throughput, catch-up indexing, and payment rails."
+				description="The workspace is free while we finish billing. Paid plans will add metered throughput and priority support — nothing to pay today."
 			/>
 
 			{notice && (
@@ -114,8 +105,9 @@ function UpgradePage() {
 								<Badge>Current</Badge>
 							</div>
 							<p className="mt-1 max-w-xl text-sm leading-relaxed">
-								You're on the free plan. Paid plans add managed throughput,
-								catch-up indexing, and payment rails when you need them.
+								You're on the free plan. Everything in the workspace is free
+								while billing is unfinished. Paid plans only add metered
+								throughput and support when they ship.
 							</p>
 						</div>
 					</div>
@@ -219,10 +211,10 @@ function UpgradePage() {
 					<h2 className="text-[15px] font-semibold">Always free</h2>
 					<ul className="mt-3 space-y-2 text-sm leading-relaxed">
 						{[
-							"Your npub identity and signing stay portable",
-							"Gift-wrapped delivery works on every plan",
-							"Signed receipts verify without calling our API",
-							"Export everything as JSONL plus a manifest",
+							"Email, password, and passkey sign-in",
+							"Scoped API keys with instant revocation",
+							"Lease lifecycle with conflict guards",
+							"AGPL-3.0 source",
 						].map((point) => (
 							<li key={point} className="flex items-start gap-2.5">
 								<CheckIcon size={15} className="mt-0.5 shrink-0 text-secure" />
@@ -236,14 +228,12 @@ function UpgradePage() {
 						What counts as a request
 					</h2>
 					<p className="mt-3 text-sm leading-relaxed">
-						Every API call — queueing an intent, claiming a lease, reading a
-						feed, or creating an invoice — counts once. Relay traffic over the
-						shared pool is unmetered. Catch-up indexing only counts when
-						managed.
+						Every authenticated API call against your key counts toward the
+						current limit of 120 requests per minute. Dashboard actions are not
+						counted against that limit.
 					</p>
 					<p className="mt-3 text-xs leading-relaxed">
-						Pro capabilities are never hidden. Try anything and see a
-						plain-language explanation first.
+						Paid plans are not available yet. Nothing here charges money.
 					</p>
 				</Card>
 			</div>
