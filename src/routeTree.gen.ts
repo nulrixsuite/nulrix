@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/app'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as ApiEventsRouteImport } from './routes/api/events'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAgentsRouteImport } from './routes/app.agents'
@@ -52,6 +53,11 @@ const SigninRoute = SigninRouteImport.update({
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEventsRoute = ApiEventsRouteImport.update({
+  id: '/api/events',
+  path: '/api/events',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/docs': typeof DocsRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
+  '/api/events': typeof ApiEventsRoute
   '/api/health': typeof ApiHealthRoute
   '/app/agents': typeof AppAgentsRoute
   '/app/inbox': typeof AppInboxRoute
@@ -151,6 +158,7 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
+  '/api/events': typeof ApiEventsRoute
   '/api/health': typeof ApiHealthRoute
   '/app/agents': typeof AppAgentsRoute
   '/app/inbox': typeof AppInboxRoute
@@ -173,6 +181,7 @@ export interface FileRoutesById {
   '/docs': typeof DocsRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
+  '/api/events': typeof ApiEventsRoute
   '/api/health': typeof ApiHealthRoute
   '/app/agents': typeof AppAgentsRoute
   '/app/inbox': typeof AppInboxRoute
@@ -196,6 +205,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/signin'
     | '/signup'
+    | '/api/events'
     | '/api/health'
     | '/app/agents'
     | '/app/inbox'
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/signin'
     | '/signup'
+    | '/api/events'
     | '/api/health'
     | '/app/agents'
     | '/app/inbox'
@@ -237,6 +248,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/signin'
     | '/signup'
+    | '/api/events'
     | '/api/health'
     | '/app/agents'
     | '/app/inbox'
@@ -259,6 +271,7 @@ export interface RootRouteChildren {
   DocsRoute: typeof DocsRoute
   SigninRoute: typeof SigninRoute
   SignupRoute: typeof SignupRoute
+  ApiEventsRoute: typeof ApiEventsRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1MeRoute: typeof ApiV1MeRoute
@@ -301,6 +314,13 @@ declare module '@tanstack/react-router' {
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/events': {
+      id: '/api/events'
+      path: '/api/events'
+      fullPath: '/api/events'
+      preLoaderRoute: typeof ApiEventsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/health': {
@@ -445,6 +465,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocsRoute: DocsRoute,
   SigninRoute: SigninRoute,
   SignupRoute: SignupRoute,
+  ApiEventsRoute: ApiEventsRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1MeRoute: ApiV1MeRoute,

@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { apiError, json } from "../../../server/api-auth";
 import { recordAudit } from "../../../server/audit";
 import { db } from "../../../server/db";
+import { recordEvent } from "../../../server/events";
 import { invoiceStatusFor, verifyIpnSignature } from "../../../server/payments";
 import { invoice, paymentEvent } from "../../../server/schema";
 
@@ -103,6 +104,12 @@ export const Route = createFileRoute("/api/webhooks/nowpayments")({
 					action: "invoice.provider_status",
 					target: row.id,
 					metadata: { status: providerStatus, mapped: status },
+				});
+				await recordEvent({
+					userId: row.userId,
+					type: "invoice.updated",
+					target: row.id,
+					payload: { status, providerStatus },
 				});
 				return json({ ok: true, invoice: row.id, status });
 			},

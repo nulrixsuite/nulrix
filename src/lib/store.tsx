@@ -3,7 +3,9 @@ import {
 	createContext,
 	useCallback,
 	useContext,
+	useEffect,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
 import type { SessionUser } from "../server/session";
@@ -16,6 +18,7 @@ import {
 	createInvoicePaymentLinkFn,
 	createPostFn,
 	createReplyFn,
+	getWorkspaceSnapshotFn,
 	removeRelayFn,
 	requestPayoutFn,
 	revokeApiKeyFn,
@@ -107,11 +110,52 @@ export function AppStoreProvider({
 }) {
 	const [inbox, setInbox] = useState<InboxItem[]>(snapshot.inbox);
 	const [invoices, setInvoices] = useState<Invoice[]>(snapshot.invoices);
+	const [subscriptions, setSubscriptions] = useState(snapshot.subscriptions);
 	const [payouts, setPayouts] = useState<Payout[]>(snapshot.payouts);
 	const [posts, setPosts] = useState<Post[]>(snapshot.posts);
 	const [agents, setAgents] = useState<Agent[]>(snapshot.agents);
 	const [apiKeys, setApiKeys] = useState<ApiKey[]>(snapshot.apiKeys);
 	const [profile, setProfile] = useState<Profile>(snapshot.profile);
+	const refreshing = useRef(false);
+
+	const refresh = useCallback(async () => {
+		if (refreshing.current) return;
+		refreshing.current = true;
+		try {
+			const next = await getWorkspaceSnapshotFn();
+			setInbox(next.inbox);
+			setInvoices(next.invoices);
+			setSubscriptions(next.subscriptions);
+			setPayouts(next.payouts);
+			setPosts(next.posts);
+			setAgents(next.agents);
+			setApiKeys(next.apiKeys);
+			setProfile(next.profile);
+		} catch {
+			// Keep the last good snapshot when a background refresh fails.
+		} finally {
+			refreshing.current = false;
+		}
+	}, []);
+
+	useEffect(() => {
+		if (typeof window === "undefined" || typeof EventSource === "undefined") {
+			return;
+		}
+		const source = new EventSource("/api/events");
+		let timer: number | undefined;
+		source.onmessage = () => {
+			if (timer !== undefined) return;
+			timer = window.setTimeout(() => {
+				timer = undefined;
+				void refresh();
+			}, 400);
+		};
+		return () => {
+			source.close();
+			if (timer !== undefined) window.clearTimeout(timer);
+		};
+	}, [refresh]);
 
 	const setInboxStatus = useCallback(
 		async (id: string, status: DeliveryStatus) => {
@@ -281,7 +325,7 @@ export function AppStoreProvider({
 			profile,
 			inbox,
 			invoices,
-			subscriptions: snapshot.subscriptions,
+			subscriptions,
 			payouts,
 			posts,
 			agents,
@@ -309,7 +353,7 @@ export function AppStoreProvider({
 			profile,
 			inbox,
 			invoices,
-			snapshot.subscriptions,
+			subscriptions,
 			payouts,
 			posts,
 			agents,

@@ -4,6 +4,7 @@ import type { DeliveryStatus } from "../../../../../lib/data";
 import { leaseFor } from "../../../../../lib/data";
 import { apiError, authenticate, json } from "../../../../../server/api-auth";
 import { db } from "../../../../../server/db";
+import { recordEvent } from "../../../../../server/events";
 import {
 	canTransition,
 	DELIVERY_STATUSES,
@@ -75,6 +76,12 @@ export const Route = createFileRoute("/api/v1/inbox/intents/$id")({
 				if (!row) {
 					return apiError("Intent status changed. Reload and retry.", 409);
 				}
+				await recordEvent({
+					userId: caller.userId,
+					type: "intent.updated",
+					target: row.id,
+					payload: { status: next },
+				});
 				return json(serializeIntent(row));
 			},
 		},

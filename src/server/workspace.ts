@@ -32,6 +32,7 @@ import {
 import { recordAudit } from "./audit";
 import { getAuth } from "./auth";
 import { db } from "./db";
+import { recordEvent } from "./events";
 import {
 	canTransition,
 	DELIVERY_STATUSES,
@@ -454,6 +455,12 @@ export const setIntentStatusFn = createServerFn({ method: "POST" })
 		if (!updated) {
 			throw new Error("Intent status changed. Reload and retry.");
 		}
+		await recordEvent({
+			userId: user.id,
+			type: "intent.updated",
+			target: data.id,
+			payload: { status: data.status },
+		});
 	});
 
 export const createIntentFn = createServerFn({ method: "POST" })
@@ -515,6 +522,12 @@ export const createInvoiceFn = createServerFn({ method: "POST" })
 			target: id,
 			metadata: { amount },
 		});
+		await recordEvent({
+			userId: user.id,
+			type: "invoice.created",
+			target: id,
+			payload: { amount },
+		});
 		return toInvoice(row);
 	});
 
@@ -558,6 +571,15 @@ export const createInvoicePaymentLinkFn = createServerFn({ method: "POST" })
 			action: "invoice.payment_link",
 			target: row.id,
 		});
+		await recordEvent({
+			userId: user.id,
+			type: "invoice.updated",
+			target: row.id,
+			payload: {
+				providerStatus: "waiting",
+				paymentUrl: hosted.invoiceUrl,
+			},
+		});
 		return toInvoice(updated);
 	});
 
@@ -577,6 +599,12 @@ export const setInvoiceStatusFn = createServerFn({ method: "POST" })
 			action: "invoice.status",
 			target: data.id,
 			metadata: { status: data.status },
+		});
+		await recordEvent({
+			userId: user.id,
+			type: "invoice.updated",
+			target: data.id,
+			payload: { status: data.status },
 		});
 	});
 
@@ -618,6 +646,12 @@ export const requestPayoutFn = createServerFn({ method: "POST" })
 			target: row.id,
 			metadata: { amount, destination },
 		});
+		await recordEvent({
+			userId: user.id,
+			type: "payout.requested",
+			target: row.id,
+			payload: { amount },
+		});
 		return toPayout(row);
 	});
 
@@ -638,6 +672,11 @@ export const createPostFn = createServerFn({ method: "POST" })
 			createdAt: new Date(),
 		};
 		await db.insert(post).values(row);
+		await recordEvent({
+			userId: user.id,
+			type: "post.created",
+			target: row.id,
+		});
 		return toPost(row, []);
 	});
 
@@ -664,6 +703,12 @@ export const createReplyFn = createServerFn({ method: "POST" })
 			createdAt: new Date(),
 		};
 		await db.insert(reply).values(row);
+		await recordEvent({
+			userId: user.id,
+			type: "reply.created",
+			target: row.postId,
+			payload: { replyId: row.id },
+		});
 		return toReply(row);
 	});
 
@@ -696,6 +741,11 @@ export const createAgentFn = createServerFn({ method: "POST" })
 			action: "agent.created",
 			target: row.id,
 		});
+		await recordEvent({
+			userId: user.id,
+			type: "agent.created",
+			target: row.id,
+		});
 		return toAgent(row);
 	});
 
@@ -716,6 +766,12 @@ export const setAgentStatusFn = createServerFn({ method: "POST" })
 			target: data.id,
 			metadata: { status: data.status },
 		});
+		await recordEvent({
+			userId: user.id,
+			type: "agent.updated",
+			target: data.id,
+			payload: { status: data.status },
+		});
 	});
 
 export const setAgentScopesFn = createServerFn({ method: "POST" })
@@ -734,6 +790,11 @@ export const setAgentScopesFn = createServerFn({ method: "POST" })
 		await recordAudit({
 			userId: user.id,
 			action: "agent.scopes",
+			target: data.id,
+		});
+		await recordEvent({
+			userId: user.id,
+			type: "agent.updated",
 			target: data.id,
 		});
 	});
@@ -763,6 +824,11 @@ export const createApiKeyFn = createServerFn({ method: "POST" })
 			action: "api_key.created",
 			target: row.id,
 		});
+		await recordEvent({
+			userId: user.id,
+			type: "api_key.created",
+			target: row.id,
+		});
 		return { key: toApiKey(row), raw };
 	});
 
@@ -777,6 +843,11 @@ export const revokeApiKeyFn = createServerFn({ method: "POST" })
 		await recordAudit({
 			userId: user.id,
 			action: "api_key.revoked",
+			target: data.id,
+		});
+		await recordEvent({
+			userId: user.id,
+			type: "api_key.revoked",
 			target: data.id,
 		});
 	});
@@ -803,6 +874,10 @@ export const saveProfileFn = createServerFn({ method: "POST" })
 				.set({ npub, bio, updatedAt: new Date() })
 				.where(eq(profile.userId, current.id)),
 		]);
+		await recordEvent({
+			userId: current.id,
+			type: "profile.updated",
+		});
 	});
 
 export const saveSettingsFn = createServerFn({ method: "POST" })
@@ -833,6 +908,10 @@ export const saveSettingsFn = createServerFn({ method: "POST" })
 				hideNsec: data.security.hideNsec,
 			},
 		});
+		await recordEvent({
+			userId: user.id,
+			type: "settings.updated",
+		});
 	});
 
 export const addRelayFn = createServerFn({ method: "POST" })
@@ -858,6 +937,11 @@ export const addRelayFn = createServerFn({ method: "POST" })
 			.update(profile)
 			.set({ relays: JSON.stringify(next), updatedAt: new Date() })
 			.where(eq(profile.userId, user.id));
+		await recordEvent({
+			userId: user.id,
+			type: "relay.updated",
+			payload: { added: name },
+		});
 		return next;
 	});
 
@@ -873,6 +957,11 @@ export const removeRelayFn = createServerFn({ method: "POST" })
 			.update(profile)
 			.set({ relays: JSON.stringify(next), updatedAt: new Date() })
 			.where(eq(profile.userId, user.id));
+		await recordEvent({
+			userId: user.id,
+			type: "relay.updated",
+			payload: { removed: data.name },
+		});
 		return next;
 	});
 

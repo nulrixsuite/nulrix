@@ -225,6 +225,22 @@ export const paymentEvent = sqliteTable(
 	(table) => [index("payment_event_invoice_idx").on(table.invoiceId)],
 );
 
+export const workspaceEvent = sqliteTable(
+	"workspace_event",
+	{
+		seq: integer("seq").primaryKey({ autoIncrement: true }),
+		id: text("id").notNull().unique(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		type: text("type").notNull(),
+		target: text("target"),
+		payload: text("payload").notNull().default("{}"),
+		createdAt: timestamp("created_at"),
+	},
+	(table) => [index("workspace_event_user_idx").on(table.userId, table.seq)],
+);
+
 export const subscription = sqliteTable(
 	"subscription",
 	{
@@ -307,6 +323,7 @@ export const schema = {
 	intent,
 	invoice,
 	paymentEvent,
+	workspaceEvent,
 	subscription,
 	payout,
 	post,

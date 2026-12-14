@@ -6,6 +6,7 @@ import {
 	leaseFor,
 } from "../lib/data";
 import { db } from "./db";
+import { recordEvent } from "./events";
 import { intent } from "./schema";
 
 const TRANSITIONS: Record<DeliveryStatus, DeliveryStatus[]> = {
@@ -117,5 +118,11 @@ export async function queueIntent(input: {
 		updatedAt: new Date(),
 	};
 	await db.insert(intent).values(row);
+	await recordEvent({
+		userId: input.userId,
+		type: "intent.received",
+		target: row.id,
+		payload: { subject: row.subject, from: row.senderName },
+	});
 	return row;
 }
