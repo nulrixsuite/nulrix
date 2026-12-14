@@ -321,6 +321,24 @@ export function Field({
 	);
 }
 
+export function FieldGroup({
+	label,
+	hint,
+	children,
+}: {
+	label: string;
+	hint?: string;
+	children: ReactNode;
+}) {
+	return (
+		<fieldset className="m-0 min-w-0 border-0 p-0">
+			<legend className="mb-1.5 block text-xs font-medium">{label}</legend>
+			{children}
+			{hint && <span className="mt-1.5 block text-xs">{hint}</span>}
+		</fieldset>
+	);
+}
+
 export function Toggle({
 	checked,
 	onChange,

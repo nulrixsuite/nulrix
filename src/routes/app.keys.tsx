@@ -16,6 +16,7 @@ import {
 	CopyButton,
 	cn,
 	Field,
+	FieldGroup,
 	Input,
 	KeyBadge,
 	PageHeader,
@@ -455,9 +456,9 @@ function CreateKeyPanel({ controls }: { controls: RailControls }) {
 						placeholder="Treasury worker"
 					/>
 				</Field>
-				<Field label="Scopes">
+				<FieldGroup label="Scopes">
 					<ScopePicker scopes={scopes} onToggle={toggleScope} />
-				</Field>
+				</FieldGroup>
 				{error && (
 					<p className="rounded-md border border-danger bg-surface px-3 py-2 text-xs">
 						{error}

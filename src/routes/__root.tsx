@@ -31,6 +31,7 @@ export const Route = createRootRoute({
 			{ property: "og:type", content: "website" },
 		],
 		links: [
+			{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
 			{ rel: "stylesheet", href: appCss },
 			{ rel: "preconnect", href: "https://api.fontshare.com" },
 			{
