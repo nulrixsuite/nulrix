@@ -92,6 +92,35 @@ const apiCors = createMiddleware({ type: "request" }).server(
 	},
 );
 
+const MAX_API_BODY_BYTES = 32 * 1024;
+
+const apiBodyLimit = createMiddleware({ type: "request" }).server(
+	async ({ request, pathname, next }) => {
+		if (!pathname.startsWith("/api/v1/")) return next();
+		if (
+			request.method === "GET" ||
+			request.method === "HEAD" ||
+			request.method === "OPTIONS"
+		) {
+			return next();
+		}
+		const length = Number(request.headers.get("content-length"));
+		if (length > MAX_API_BODY_BYTES) {
+			return new Response(
+				JSON.stringify({ error: "Body must be 32 KB or smaller." }),
+				{
+					status: 413,
+					headers: {
+						"content-type": "application/json; charset=utf-8",
+						"cache-control": "no-store",
+					},
+				},
+			);
+		}
+		return next();
+	},
+);
+
 export const startInstance = createStart(() => ({
-	requestMiddleware: [requestLog, apiCors, securityHeaders, csrf],
+	requestMiddleware: [requestLog, apiCors, apiBodyLimit, securityHeaders, csrf],
 }));

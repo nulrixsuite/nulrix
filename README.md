@@ -74,7 +74,8 @@ Operational notes:
   Limiting binding, with an in-process fallback when the binding is absent.
 - Creating intents, invoices, payouts, keys, agents, and mesh posts honors an
   `Idempotency-Key` header. Replays return the first response for 24 hours and
-  set `idempotent-replayed: true`.
+  set `idempotent-replayed: true`. JSON request bodies on `/api/v1` are capped
+  at 32 KB.
 - Workspace mutations append to a Turso `workspace_event` outbox. The dashboard
   subscribes to `GET /api/events` (cookie session, `text/event-stream`) and
   refreshes its snapshot as events arrive. Event rows older than seven days are
