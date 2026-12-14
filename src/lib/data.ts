@@ -151,6 +151,14 @@ export type Payout = {
 	createdAt: string;
 };
 
+export type ActivityEntry = {
+	id: string;
+	action: string;
+	target: string | null;
+	detail: string | null;
+	at: string;
+};
+
 export type WorkspaceSnapshot = {
 	profile: Profile;
 	inbox: InboxItem[];
@@ -160,6 +168,7 @@ export type WorkspaceSnapshot = {
 	agents: Agent[];
 	apiKeys: ApiKey[];
 	posts: Post[];
+	activity: ActivityEntry[];
 };
 
 export function formatMoney(value: number) {

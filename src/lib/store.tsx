@@ -116,6 +116,7 @@ export function AppStoreProvider({
 	const [agents, setAgents] = useState<Agent[]>(snapshot.agents);
 	const [apiKeys, setApiKeys] = useState<ApiKey[]>(snapshot.apiKeys);
 	const [profile, setProfile] = useState<Profile>(snapshot.profile);
+	const [activity, setActivity] = useState(snapshot.activity);
 	const refreshing = useRef(false);
 
 	const refresh = useCallback(async () => {
@@ -131,6 +132,7 @@ export function AppStoreProvider({
 			setAgents(next.agents);
 			setApiKeys(next.apiKeys);
 			setProfile(next.profile);
+			setActivity(next.activity);
 		} catch {
 			// Keep the last good snapshot when a background refresh fails.
 		} finally {
@@ -330,6 +332,7 @@ export function AppStoreProvider({
 			posts,
 			agents,
 			apiKeys,
+			activity,
 			setInboxStatus,
 			addInboxItem,
 			addInvoice,
@@ -358,6 +361,7 @@ export function AppStoreProvider({
 			posts,
 			agents,
 			apiKeys,
+			activity,
 			setInboxStatus,
 			addInboxItem,
 			addInvoice,

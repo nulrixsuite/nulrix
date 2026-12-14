@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { and, asc, desc, eq } from "drizzle-orm";
 import {
+	type ActivityEntry,
 	type Agent,
 	type AgentStatus,
 	type ApiKey,
@@ -43,6 +44,7 @@ import { createHostedInvoice, paymentsConfigured } from "./payments";
 import {
 	agent,
 	apiKey,
+	auditEvent,
 	intent,
 	invoice,
 	payout,
@@ -170,6 +172,7 @@ async function loadSnapshot(user: { id: string; name: string; email: string }) {
 		payoutRows,
 		postRows,
 		replyRows,
+		activityRows,
 	] = await Promise.all([
 		db
 			.select()
@@ -212,6 +215,12 @@ async function loadSnapshot(user: { id: string; name: string; email: string }) {
 			.innerJoin(post, eq(reply.postId, post.id))
 			.where(eq(post.userId, user.id))
 			.orderBy(asc(reply.createdAt)),
+		db
+			.select()
+			.from(auditEvent)
+			.where(eq(auditEvent.userId, user.id))
+			.orderBy(desc(auditEvent.createdAt))
+			.limit(20),
 	]);
 
 	const repliesByPost = new Map<string, Reply[]>();
@@ -230,8 +239,32 @@ async function loadSnapshot(user: { id: string; name: string; email: string }) {
 		agents: agentRows.map(toAgent),
 		apiKeys: keyRows.map(toApiKey),
 		posts: postRows.map((row) => toPost(row, repliesByPost.get(row.id) ?? [])),
+		activity: activityRows.map(toActivity),
 	};
 	return snapshot;
+}
+
+function toActivity(row: {
+	id: string;
+	action: string;
+	target: string | null;
+	metadata: string;
+	createdAt: Date;
+}): ActivityEntry {
+	return {
+		id: row.id,
+		action: row.action,
+		target: row.target,
+		detail: activityDetail(
+			parseJson<Record<string, unknown>>(row.metadata, {}),
+		),
+		at: formatRelative(row.createdAt),
+	};
+}
+
+function activityDetail(metadata: Record<string, unknown>): string | null {
+	const value = metadata.status ?? metadata.mapped;
+	return typeof value === "string" ? value : null;
 }
 
 export const getWorkspaceSnapshotFn = createServerFn({ method: "GET" }).handler(

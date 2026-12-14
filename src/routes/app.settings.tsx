@@ -31,10 +31,35 @@ const THEME_OPTIONS: Array<{ id: ThemePref; label: string }> = [
 	{ id: "system", label: "System" },
 ];
 
+const ACTIVITY_LABELS: Record<string, string> = {
+	"invoice.created": "Invoice created",
+	"invoice.payment_link": "Payment link created",
+	"invoice.status": "Invoice status changed",
+	"invoice.provider_status": "Payment provider update",
+	"payout.requested": "Payout requested",
+	"agent.created": "Agent added",
+	"agent.status": "Agent status changed",
+	"agent.scopes": "Agent scopes changed",
+	"api_key.created": "API key created",
+	"api_key.revoked": "API key revoked",
+	"settings.updated": "Settings updated",
+	"sessions.revoked": "Sessions revoked",
+};
+
+function activityLabel(action: string) {
+	return ACTIVITY_LABELS[action] ?? action.replace(/[._]/g, " ");
+}
+
 function SettingsPage() {
 	const navigate = useNavigate();
-	const { profile, saveProfile, saveSettings, addRelay, removeRelay } =
-		useAppStore();
+	const {
+		profile,
+		activity,
+		saveProfile,
+		saveSettings,
+		addRelay,
+		removeRelay,
+	} = useAppStore();
 	const { pref, resolved, setTheme } = useTheme();
 	const [displayName, setDisplayName] = useState(profile.name);
 	const [npub, setNpub] = useState(profile.npub ?? "");
@@ -293,6 +318,46 @@ function SettingsPage() {
 								Add
 							</Button>
 						</form>
+					</Card>
+
+					<Card>
+						<div className="border-b border-line px-5 py-4">
+							<SectionHeader
+								title="Recent activity"
+								description="Security-relevant actions recorded for this workspace."
+								action={<Badge>{activity.length}</Badge>}
+							/>
+						</div>
+						<div>
+							{activity.map((entry) => {
+								return (
+									<div
+										key={entry.id}
+										className="flex items-center gap-3 border-b border-line px-5 py-3 last:border-b-0"
+									>
+										<span className="size-1.5 shrink-0 rounded-full bg-secure" />
+										<div className="min-w-0 flex-1">
+											<p className="truncate text-sm font-medium">
+												{activityLabel(entry.action)}
+												{entry.detail && (
+													<span className="font-normal"> · {entry.detail}</span>
+												)}
+											</p>
+											<p className="truncate font-mono text-[11px]">
+												{entry.target ?? "workspace"}
+											</p>
+										</div>
+										<span className="shrink-0 text-xs">{entry.at}</span>
+									</div>
+								);
+							})}
+							{activity.length === 0 && (
+								<p className="px-5 py-6 text-sm">
+									No activity recorded yet. Invoice, agent, key, and payout
+									actions will appear here.
+								</p>
+							)}
+						</div>
 					</Card>
 				</div>
 
