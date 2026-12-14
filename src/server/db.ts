@@ -1,24 +1,24 @@
-import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
-import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { env } from "./env";
 import { schema } from "./schema";
 
-function localDatabasePath(url: string): string | null {
-	if (!url.startsWith("file:")) return null;
-	return url.slice("file:".length).split("?")[0];
-}
+const localPath = env.databaseUrl.startsWith("file:")
+	? env.databaseUrl.slice("file:".length).split("?")[0]
+	: null;
 
-const localPath = localDatabasePath(env.databaseUrl);
 if (localPath?.includes("/")) {
-	mkdirSync(dirname(localPath), { recursive: true });
+	const { mkdirSync } = await import("node:fs");
+	const dir = localPath.slice(0, localPath.lastIndexOf("/"));
+	mkdirSync(dir, { recursive: true });
 }
 
-const client = createClient({
+const { createClient } = env.databaseUrl.startsWith("file:")
+	? await import("@libsql/client")
+	: await import("@libsql/client/web");
+
+export const client = createClient({
 	url: env.databaseUrl,
 	authToken: env.databaseAuthToken,
 });
 
 export const db = drizzle(client, { schema });
-export { client };

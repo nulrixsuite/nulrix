@@ -13,6 +13,9 @@
     "generate-routes": "vite build",
     "build": "vite build",
     "preview": "vite preview",
+    "deploy": "kylrix env run \"\" sh scripts/deploy.sh",
+    "secrets:push": "kylrix env run \"\" sh scripts/push-worker-secrets.sh",
+    "cf-typegen": "wrangler types",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/server/migrate.ts",
     "db:migrate:remote": "kylrix env run \"\" pnpm db:migrate",
@@ -38,6 +41,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.5",
+    "@cloudflare/vite-plugin": "^2.0.3",
     "@tanstack/devtools-vite": "0.8.7",
     "@types/node": "^22.10.2",
     "@types/react": "^19.2.0",
@@ -46,12 +50,14 @@
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.15",
     "typescript": "^6.0.2",
-    "vite": "^8.0.0"
+    "vite": "^8.0.0",
+    "wrangler": "^4.173.1"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild",
-      "lightningcss"
+      "lightningcss",
+      "workerd"
     ]
   }
 }
