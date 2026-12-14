@@ -272,7 +272,8 @@ PATCH /api/v1/wallet/invoices/:id
 POST  /api/v1/wallet/invoices/:id/payment-link
 GET   /api/v1/wallet/payouts?limit=50
 POST  /api/v1/wallet/payouts
-      { "amount": 40, "destination": "npub1…" }`}
+      { "amount": 40, "destination": "npub1…" }
+GET   /api/v1/wallet/payouts/:id`}
 							title="Wallet endpoints"
 						/>
 					</DocSection>
