@@ -205,7 +205,8 @@ function DocsPage() {
 						<CodeBlock code={authSample} title="Bearer auth" />
 						<p>
 							Creating a key returns its secret once; store it then. Later reads
-							show only the preview.
+							show only the preview. The API answers CORS preflights, so browser
+							clients can call it as long as they send the bearer header.
 						</p>
 						<CodeBlock
 							code={`GET    /api/v1/keys?limit=50

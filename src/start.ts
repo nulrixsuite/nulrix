@@ -67,6 +67,31 @@ const requestLog = createMiddleware({ type: "request" }).server(
 	},
 );
 
+const CORS_HEADERS: Record<string, string> = {
+	"access-control-allow-origin": "*",
+	"access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
+	"access-control-allow-headers": "Authorization, Content-Type",
+	"access-control-expose-headers":
+		"ratelimit-limit, ratelimit-remaining, ratelimit-reset, retry-after",
+	"access-control-max-age": "86400",
+};
+
+const apiCors = createMiddleware({ type: "request" }).server(
+	async ({ request, pathname, next }) => {
+		if (!pathname.startsWith("/api/v1/")) {
+			return next();
+		}
+		if (request.method === "OPTIONS") {
+			return new Response(null, { status: 204, headers: CORS_HEADERS });
+		}
+		const result = await next();
+		for (const [name, value] of Object.entries(CORS_HEADERS)) {
+			result.response.headers.set(name, value);
+		}
+		return result;
+	},
+);
+
 export const startInstance = createStart(() => ({
-	requestMiddleware: [requestLog, securityHeaders, csrf],
+	requestMiddleware: [requestLog, apiCors, securityHeaders, csrf],
 }));
