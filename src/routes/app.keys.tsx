@@ -30,12 +30,12 @@ export const Route = createFileRoute("/app/keys")({
 });
 
 const SCOPE_NOTES: Record<Scope, string> = {
-	"auth:*": "Mint sessions and rotate identity",
-	"inbox:read": "Claim and read intents",
-	"inbox:write": "Send and acknowledge intents",
-	"wallet:pay": "Create and settle payments",
-	"wallet:manage": "Payouts, refunds, and subscriptions",
-	"mesh:read": "Read feeds and threads",
+	"auth:*": "Create and revoke keys, read activity",
+	"inbox:read": "Read intents, delivery state, and agents",
+	"inbox:write": "Send intents and manage agents",
+	"wallet:pay": "Create payment links",
+	"wallet:manage": "Invoices, payouts, and subscriptions",
+	"mesh:read": "Read posts and replies",
 	"mesh:write": "Publish posts and replies",
 };
 
