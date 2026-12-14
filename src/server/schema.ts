@@ -178,10 +178,16 @@ export const invoice = sqliteTable(
 		status: text("status").notNull().default("waiting"),
 		method: text("method").notNull().default("USDC · Base"),
 		memo: text("memo").notNull().default(""),
+		providerInvoiceId: text("provider_invoice_id"),
+		paymentUrl: text("payment_url"),
+		providerStatus: text("provider_status"),
 		createdAt: timestamp("created_at"),
 		updatedAt: timestamp("updated_at"),
 	},
-	(table) => [index("invoice_user_idx").on(table.userId)],
+	(table) => [
+		index("invoice_user_idx").on(table.userId),
+		index("invoice_provider_idx").on(table.providerInvoiceId),
+	],
 );
 
 export const subscription = sqliteTable(
