@@ -24,7 +24,7 @@ const TOC = [
 ];
 
 const SCOPES = [
-	{ scope: "auth:*", note: "Reserved — no API endpoint yet" },
+	{ scope: "auth:*", note: "Create and revoke API keys" },
 	{ scope: "inbox:read", note: "Read intents and delivery state" },
 	{ scope: "inbox:write", note: "Queue intents and transition status" },
 	{ scope: "wallet:pay", note: "Create hosted payment links" },
@@ -183,9 +183,12 @@ function DocsPage() {
 
 					<DocSection id="authentication" title="Authentication">
 						<p>
-							Keys are scoped. The inbox and wallet APIs enforce their scopes
-							today; mesh and auth scopes are reserved for upcoming endpoints.
-							Revocation is immediate and needs no restart.
+							Keys are scoped. The inbox, wallet, and key-management APIs
+							enforce their scopes; mesh scopes are reserved for upcoming
+							endpoints. Revocation is immediate and needs no restart. A key
+							with <code className="font-mono text-xs">auth:*</code> can list,
+							mint, and revoke keys, but it can only grant scopes it already
+							holds.
 						</p>
 						<div className="overflow-hidden rounded-lg border border-line">
 							{SCOPES.map((row) => (
@@ -199,6 +202,17 @@ function DocsPage() {
 							))}
 						</div>
 						<CodeBlock code={authSample} title="Bearer auth" />
+						<p>
+							Creating a key returns its secret once; store it then. Later reads
+							show only the preview.
+						</p>
+						<CodeBlock
+							code={`GET    /api/v1/keys?limit=50
+POST   /api/v1/keys
+       { "name": "CI worker", "scopes": ["inbox:read", "inbox:write"] }
+DELETE /api/v1/keys/:id`}
+							title="Key endpoints"
+						/>
 					</DocSection>
 
 					<DocSection id="inbox" title="Inbox and leases">

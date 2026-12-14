@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { and, asc, desc, eq } from "drizzle-orm";
@@ -29,6 +29,7 @@ import {
 	type WorkspacePrefs,
 	type WorkspaceSnapshot,
 } from "../lib/data";
+import { createApiKey, revokeApiKey } from "./api-keys";
 import { recordAudit } from "./audit";
 import { getAuth } from "./auth";
 import { db } from "./db";
@@ -683,31 +684,10 @@ export const createApiKeyFn = createServerFn({ method: "POST" })
 	.validator((data: { name: string; scopes: Scope[] }) => data)
 	.handler(async ({ data }): Promise<{ key: ApiKey; raw: string }> => {
 		const user = await requireUser();
-		const raw = `nrx_live_${randomBytes(24).toString("hex")}`;
-		const hash = createHash("sha256").update(raw).digest("hex");
-		const preview = `${raw.slice(0, 13)}…${raw.slice(-4)}`;
-		const row = {
-			id: `key-${randomUUID().slice(0, 8)}`,
+		const { row, raw } = await createApiKey({
 			userId: user.id,
-			name: requireText(data.name, "Key name", 80),
-			preview,
-			hash,
-			scopes: JSON.stringify(requireScopes(data.scopes)),
-			status: "active",
-			lastUsedAt: null,
-			createdAt: new Date(),
-			updatedAt: new Date(),
-		};
-		await db.insert(apiKey).values(row);
-		await recordAudit({
-			userId: user.id,
-			action: "api_key.created",
-			target: row.id,
-		});
-		await recordEvent({
-			userId: user.id,
-			type: "api_key.created",
-			target: row.id,
+			name: data.name,
+			scopes: data.scopes,
 		});
 		return { key: toApiKey(row), raw };
 	});
@@ -716,20 +696,7 @@ export const revokeApiKeyFn = createServerFn({ method: "POST" })
 	.validator((data: { id: string }) => data)
 	.handler(async ({ data }) => {
 		const user = await requireUser();
-		await db
-			.update(apiKey)
-			.set({ status: "revoked", updatedAt: new Date() })
-			.where(and(eq(apiKey.id, data.id), eq(apiKey.userId, user.id)));
-		await recordAudit({
-			userId: user.id,
-			action: "api_key.revoked",
-			target: data.id,
-		});
-		await recordEvent({
-			userId: user.id,
-			type: "api_key.revoked",
-			target: data.id,
-		});
+		await revokeApiKey({ userId: user.id, id: data.id });
 	});
 
 export const saveProfileFn = createServerFn({ method: "POST" })
