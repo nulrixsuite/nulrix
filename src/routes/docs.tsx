@@ -27,11 +27,8 @@ const SCOPES = [
 	{ scope: "auth:*", note: "Reserved — no API endpoint yet" },
 	{ scope: "inbox:read", note: "Read intents and delivery state" },
 	{ scope: "inbox:write", note: "Queue intents and transition status" },
-	{
-		scope: "wallet:pay",
-		note: "Reserved — payment actions are dashboard-only",
-	},
-	{ scope: "wallet:manage", note: "Read invoices and settlement state" },
+	{ scope: "wallet:pay", note: "Create hosted payment links" },
+	{ scope: "wallet:manage", note: "Create and manage invoices" },
 	{ scope: "mesh:read", note: "Reserved — mesh is dashboard-only" },
 	{ scope: "mesh:write", note: "Reserved — mesh is dashboard-only" },
 ];
@@ -186,9 +183,9 @@ function DocsPage() {
 
 					<DocSection id="authentication" title="Authentication">
 						<p>
-							Keys are scoped. The inbox and wallet read APIs enforce their
-							scopes today; mesh and payment actions are reserved for upcoming
-							endpoints. Revocation is immediate and needs no restart.
+							Keys are scoped. The inbox and wallet APIs enforce their scopes
+							today; mesh and auth scopes are reserved for upcoming endpoints.
+							Revocation is immediate and needs no restart.
 						</p>
 						<div className="overflow-hidden rounded-lg border border-line">
 							{SCOPES.map((row) => (
@@ -247,13 +244,19 @@ PATCH /api/v1/inbox/intents/:id
 							to create a hosted NOWPayments link for an invoice. Signed IPNs
 							advance the invoice automatically; you can also reconcile the
 							status by hand. Keys with{" "}
-							<code className="font-mono text-xs">wallet:manage</code> can read
-							invoices and settlement state over the API. Creating invoices and
-							payment links stays in the dashboard for now.
+							<code className="font-mono text-xs">wallet:manage</code> can
+							create invoices and update settlement status;{" "}
+							<code className="font-mono text-xs">wallet:pay</code> can mint a
+							hosted payment link for an open invoice.
 						</p>
 						<CodeBlock
-							code={`GET /api/v1/wallet/invoices?status=waiting&limit=50
-GET /api/v1/wallet/invoices/:id`}
+							code={`GET   /api/v1/wallet/invoices?status=waiting&limit=50
+POST  /api/v1/wallet/invoices
+      { "customer": "npub1…", "amount": 120, "memo": "Design retainer" }
+GET   /api/v1/wallet/invoices/:id
+PATCH /api/v1/wallet/invoices/:id
+      { "status": "finished" }
+POST  /api/v1/wallet/invoices/:id/payment-link`}
 							title="Wallet endpoints"
 						/>
 					</DocSection>

@@ -40,8 +40,7 @@ import {
 	queueIntent,
 	toInboxItem,
 } from "./intents";
-import { INVOICE_STATUSES } from "./invoices";
-import { createHostedInvoice, paymentsConfigured } from "./payments";
+import { attachPaymentLink, createInvoice, setInvoiceStatus } from "./invoices";
 import {
 	agent,
 	apiKey,
@@ -503,55 +502,15 @@ export const createIntentFn = createServerFn({ method: "POST" })
 		}).then(toInboxItem);
 	});
 
-// Invoice ids are the global primary key, so numbering cannot be per-user.
-async function nextInvoiceId() {
-	const rows = await db.select({ id: invoice.id }).from(invoice);
-	const highest = rows.reduce((max, row) => {
-		const match = /^NRX-(\d+)$/.exec(row.id);
-		return match ? Math.max(max, Number(match[1])) : max;
-	}, 1000);
-	for (let attempt = 0; attempt < 5; attempt += 1) {
-		const candidate = `NRX-${highest + 1 + attempt}`;
-		const [existing] = await db
-			.select({ id: invoice.id })
-			.from(invoice)
-			.where(eq(invoice.id, candidate))
-			.limit(1);
-		if (!existing) return candidate;
-	}
-	return `NRX-${Date.now().toString().slice(-6)}`;
-}
-
 export const createInvoiceFn = createServerFn({ method: "POST" })
 	.validator((data: { customer: string; amount: number; memo: string }) => data)
 	.handler(async ({ data }): Promise<Invoice> => {
 		const user = await requireUser();
-		const id = await nextInvoiceId();
-		const amount = requireAmount(data.amount);
-		const row = {
-			id,
+		const row = await createInvoice({
 			userId: user.id,
-			customer: requireText(data.customer, "Customer handle", 120),
-			amountCents: Math.round(amount * 100),
-			currency: "USD",
-			status: "waiting",
-			method: "Manual",
-			memo: optionalText(data.memo, "Memo", 500),
-			createdAt: new Date(),
-			updatedAt: new Date(),
-		};
-		await db.insert(invoice).values(row);
-		await recordAudit({
-			userId: user.id,
-			action: "invoice.created",
-			target: id,
-			metadata: { amount },
-		});
-		await recordEvent({
-			userId: user.id,
-			type: "invoice.created",
-			target: id,
-			payload: { amount },
+			customer: data.customer,
+			amount: data.amount,
+			memo: data.memo,
 		});
 		return toInvoice(row);
 	});
@@ -560,76 +519,18 @@ export const createInvoicePaymentLinkFn = createServerFn({ method: "POST" })
 	.validator((data: { id: string }) => data)
 	.handler(async ({ data }): Promise<Invoice> => {
 		const user = await requireUser();
-		const [row] = await db
-			.select()
-			.from(invoice)
-			.where(and(eq(invoice.id, data.id), eq(invoice.userId, user.id)))
-			.limit(1);
-		if (!row) throw new Error("Invoice not found.");
-		if (row.paymentUrl) return toInvoice(row);
-		if (!paymentsConfigured()) {
-			throw new Error(
-				"NOWPayments is not configured. Add NOWPAYMENTS_API and NOWPAYMENTS_IPN.",
-			);
-		}
-		if (row.status !== "waiting" && row.status !== "confirming") {
-			throw new Error("Only open invoices can take a payment link.");
-		}
-		const hosted = await createHostedInvoice({
-			orderId: row.id,
-			amount: row.amountCents / 100,
-			description: `${row.id} · ${row.customer}`,
-		});
-		const [updated] = await db
-			.update(invoice)
-			.set({
-				providerInvoiceId: hosted.id,
-				paymentUrl: hosted.invoiceUrl,
-				providerStatus: "waiting",
-				method: "NOWPayments",
-				updatedAt: new Date(),
-			})
-			.where(and(eq(invoice.id, row.id), eq(invoice.userId, user.id)))
-			.returning();
-		await recordAudit({
-			userId: user.id,
-			action: "invoice.payment_link",
-			target: row.id,
-		});
-		await recordEvent({
-			userId: user.id,
-			type: "invoice.updated",
-			target: row.id,
-			payload: {
-				providerStatus: "waiting",
-				paymentUrl: hosted.invoiceUrl,
-			},
-		});
-		return toInvoice(updated);
+		const row = await attachPaymentLink({ userId: user.id, id: data.id });
+		return toInvoice(row);
 	});
 
 export const setInvoiceStatusFn = createServerFn({ method: "POST" })
 	.validator((data: { id: string; status: InvoiceStatus }) => data)
 	.handler(async ({ data }) => {
 		const user = await requireUser();
-		if (!INVOICE_STATUSES.includes(data.status)) {
-			throw new Error("Unknown invoice status.");
-		}
-		await db
-			.update(invoice)
-			.set({ status: data.status, updatedAt: new Date() })
-			.where(and(eq(invoice.id, data.id), eq(invoice.userId, user.id)));
-		await recordAudit({
+		await setInvoiceStatus({
 			userId: user.id,
-			action: "invoice.status",
-			target: data.id,
-			metadata: { status: data.status },
-		});
-		await recordEvent({
-			userId: user.id,
-			type: "invoice.updated",
-			target: data.id,
-			payload: { status: data.status },
+			id: data.id,
+			status: data.status,
 		});
 	});
 

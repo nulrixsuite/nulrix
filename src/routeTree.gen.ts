@@ -31,6 +31,7 @@ import { Route as ApiV1InboxIntentsRouteImport } from './routes/api/v1/inbox/int
 import { Route as ApiV1WalletInvoicesRouteImport } from './routes/api/v1/wallet/invoices'
 import { Route as ApiV1InboxIntentsIdRouteImport } from './routes/api/v1/inbox/intents/$id'
 import { Route as ApiV1WalletInvoicesIdRouteImport } from './routes/api/v1/wallet/invoices/$id'
+import { Route as ApiV1WalletInvoicesIdPaymentLinkRouteImport } from './routes/api/v1/wallet/invoices/$id.payment-link'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -142,6 +143,12 @@ const ApiV1WalletInvoicesIdRoute = ApiV1WalletInvoicesIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ApiV1WalletInvoicesRoute,
 } as any)
+const ApiV1WalletInvoicesIdPaymentLinkRoute =
+  ApiV1WalletInvoicesIdPaymentLinkRouteImport.update({
+    id: '/payment-link',
+    path: '/payment-link',
+    getParentRoute: () => ApiV1WalletInvoicesIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -165,7 +172,8 @@ export interface FileRoutesByFullPath {
   '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
   '/api/v1/wallet/invoices': typeof ApiV1WalletInvoicesRouteWithChildren
   '/api/v1/inbox/intents/$id': typeof ApiV1InboxIntentsIdRoute
-  '/api/v1/wallet/invoices/$id': typeof ApiV1WalletInvoicesIdRoute
+  '/api/v1/wallet/invoices/$id': typeof ApiV1WalletInvoicesIdRouteWithChildren
+  '/api/v1/wallet/invoices/$id/payment-link': typeof ApiV1WalletInvoicesIdPaymentLinkRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -188,7 +196,8 @@ export interface FileRoutesByTo {
   '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
   '/api/v1/wallet/invoices': typeof ApiV1WalletInvoicesRouteWithChildren
   '/api/v1/inbox/intents/$id': typeof ApiV1InboxIntentsIdRoute
-  '/api/v1/wallet/invoices/$id': typeof ApiV1WalletInvoicesIdRoute
+  '/api/v1/wallet/invoices/$id': typeof ApiV1WalletInvoicesIdRouteWithChildren
+  '/api/v1/wallet/invoices/$id/payment-link': typeof ApiV1WalletInvoicesIdPaymentLinkRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -213,7 +222,8 @@ export interface FileRoutesById {
   '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
   '/api/v1/wallet/invoices': typeof ApiV1WalletInvoicesRouteWithChildren
   '/api/v1/inbox/intents/$id': typeof ApiV1InboxIntentsIdRoute
-  '/api/v1/wallet/invoices/$id': typeof ApiV1WalletInvoicesIdRoute
+  '/api/v1/wallet/invoices/$id': typeof ApiV1WalletInvoicesIdRouteWithChildren
+  '/api/v1/wallet/invoices/$id/payment-link': typeof ApiV1WalletInvoicesIdPaymentLinkRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -240,6 +250,7 @@ export interface FileRouteTypes {
     | '/api/v1/wallet/invoices'
     | '/api/v1/inbox/intents/$id'
     | '/api/v1/wallet/invoices/$id'
+    | '/api/v1/wallet/invoices/$id/payment-link'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -263,6 +274,7 @@ export interface FileRouteTypes {
     | '/api/v1/wallet/invoices'
     | '/api/v1/inbox/intents/$id'
     | '/api/v1/wallet/invoices/$id'
+    | '/api/v1/wallet/invoices/$id/payment-link'
   id:
     | '__root__'
     | '/'
@@ -287,6 +299,7 @@ export interface FileRouteTypes {
     | '/api/v1/wallet/invoices'
     | '/api/v1/inbox/intents/$id'
     | '/api/v1/wallet/invoices/$id'
+    | '/api/v1/wallet/invoices/$id/payment-link'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -460,6 +473,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1WalletInvoicesIdRouteImport
       parentRoute: typeof ApiV1WalletInvoicesRoute
     }
+    '/api/v1/wallet/invoices/$id/payment-link': {
+      id: '/api/v1/wallet/invoices/$id/payment-link'
+      path: '/payment-link'
+      fullPath: '/api/v1/wallet/invoices/$id/payment-link'
+      preLoaderRoute: typeof ApiV1WalletInvoicesIdPaymentLinkRouteImport
+      parentRoute: typeof ApiV1WalletInvoicesIdRoute
+    }
   }
 }
 
@@ -498,12 +518,25 @@ const ApiV1InboxIntentsRouteChildren: ApiV1InboxIntentsRouteChildren = {
 const ApiV1InboxIntentsRouteWithChildren =
   ApiV1InboxIntentsRoute._addFileChildren(ApiV1InboxIntentsRouteChildren)
 
+interface ApiV1WalletInvoicesIdRouteChildren {
+  ApiV1WalletInvoicesIdPaymentLinkRoute: typeof ApiV1WalletInvoicesIdPaymentLinkRoute
+}
+
+const ApiV1WalletInvoicesIdRouteChildren: ApiV1WalletInvoicesIdRouteChildren = {
+  ApiV1WalletInvoicesIdPaymentLinkRoute: ApiV1WalletInvoicesIdPaymentLinkRoute,
+}
+
+const ApiV1WalletInvoicesIdRouteWithChildren =
+  ApiV1WalletInvoicesIdRoute._addFileChildren(
+    ApiV1WalletInvoicesIdRouteChildren,
+  )
+
 interface ApiV1WalletInvoicesRouteChildren {
-  ApiV1WalletInvoicesIdRoute: typeof ApiV1WalletInvoicesIdRoute
+  ApiV1WalletInvoicesIdRoute: typeof ApiV1WalletInvoicesIdRouteWithChildren
 }
 
 const ApiV1WalletInvoicesRouteChildren: ApiV1WalletInvoicesRouteChildren = {
-  ApiV1WalletInvoicesIdRoute: ApiV1WalletInvoicesIdRoute,
+  ApiV1WalletInvoicesIdRoute: ApiV1WalletInvoicesIdRouteWithChildren,
 }
 
 const ApiV1WalletInvoicesRouteWithChildren =
