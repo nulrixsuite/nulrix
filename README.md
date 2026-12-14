@@ -62,8 +62,13 @@ answer). Migrations run against Turso with `pnpm db:migrate:remote`.
 
 Operational notes:
 
-- API keys are limited to 120 requests per minute using in-process memory.
-  Run one instance per database or add a shared limiter before scaling out.
+- API keys are limited to 120 requests per minute through the Cloudflare Rate
+  Limiting binding, with an in-process fallback when the binding is absent.
+- Workspace mutations append to a Turso `workspace_event` outbox. The dashboard
+  subscribes to `GET /api/events` (cookie session, `text/event-stream`) and
+  refreshes its snapshot as events arrive. Event rows older than seven days are
+  pruned when a stream connects. The same mutations also write the audit trail
+  shown in Settings → Recent activity.
 - Email verification and password reset need a mail provider and are not wired
   yet. Users can change their password from Settings.
 - Passkeys require HTTPS in production; browsers exempt only `localhost`.
