@@ -7,6 +7,7 @@ import {
 } from "../../../server/agents";
 import { apiError, authenticate, json } from "../../../server/api-auth";
 import { withIdempotency } from "../../../server/idempotency";
+import { paginationParams } from "../../../server/pagination";
 
 export const Route = createFileRoute("/api/v1/agents")({
 	server: {
@@ -15,12 +16,9 @@ export const Route = createFileRoute("/api/v1/agents")({
 				const caller = await authenticate(request, "inbox:read");
 				if (caller instanceof Response) return caller;
 				const url = new URL(request.url);
-				const rawLimit = url.searchParams.get("limit");
-				const limit = rawLimit === null ? 50 : Number(rawLimit);
-				if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-					return apiError("`limit` must be an integer from 1 to 100.", 400);
-				}
-				const rows = await listAgents(caller.userId, limit);
+				const page = paginationParams(url);
+				if (page instanceof Response) return page;
+				const rows = await listAgents(caller.userId, page);
 				return json({ items: rows.map(serializeAgent) });
 			},
 			POST: async ({ request }) => {

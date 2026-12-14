@@ -8,6 +8,7 @@ import {
 } from "../../../server/api-keys";
 import { db } from "../../../server/db";
 import { withIdempotency } from "../../../server/idempotency";
+import { paginationParams } from "../../../server/pagination";
 import { apiKey } from "../../../server/schema";
 
 export const Route = createFileRoute("/api/v1/keys")({
@@ -17,17 +18,15 @@ export const Route = createFileRoute("/api/v1/keys")({
 				const caller = await authenticate(request, "auth:*");
 				if (caller instanceof Response) return caller;
 				const url = new URL(request.url);
-				const rawLimit = url.searchParams.get("limit");
-				const limit = rawLimit === null ? 50 : Number(rawLimit);
-				if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-					return apiError("`limit` must be an integer from 1 to 100.", 400);
-				}
+				const page = paginationParams(url);
+				if (page instanceof Response) return page;
 				const rows = await db
 					.select()
 					.from(apiKey)
 					.where(eq(apiKey.userId, caller.userId))
 					.orderBy(desc(apiKey.createdAt))
-					.limit(limit);
+					.limit(page.limit)
+					.offset(page.offset);
 				return json({ items: rows.map(serializeApiKey) });
 			},
 			POST: async ({ request }) => {

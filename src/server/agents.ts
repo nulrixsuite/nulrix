@@ -4,6 +4,7 @@ import { isScope, type Scope } from "../lib/data";
 import { recordAudit } from "./audit";
 import { db } from "./db";
 import { recordEvent } from "./events";
+import type { Pagination } from "./pagination";
 import { agent } from "./schema";
 
 export class AgentError extends Error {
@@ -195,11 +196,12 @@ export function serializeAgent(row: typeof agent.$inferSelect) {
 	};
 }
 
-export async function listAgents(userId: string, limit: number) {
+export async function listAgents(userId: string, page: Pagination) {
 	return db
 		.select()
 		.from(agent)
 		.where(eq(agent.userId, userId))
 		.orderBy(desc(agent.createdAt))
-		.limit(limit);
+		.limit(page.limit)
+		.offset(page.offset);
 }

@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { asc, eq } from "drizzle-orm";
-import { apiError, authenticate, json } from "../../../server/api-auth";
+import { authenticate, json } from "../../../server/api-auth";
 import { db } from "../../../server/db";
+import { paginationParams } from "../../../server/pagination";
 import { subscription } from "../../../server/schema";
 import { serializeSubscription } from "../../../server/subscriptions";
 
@@ -12,17 +13,15 @@ export const Route = createFileRoute("/api/v1/subscriptions")({
 				const caller = await authenticate(request, "wallet:manage");
 				if (caller instanceof Response) return caller;
 				const url = new URL(request.url);
-				const rawLimit = url.searchParams.get("limit");
-				const limit = rawLimit === null ? 50 : Number(rawLimit);
-				if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-					return apiError("`limit` must be an integer from 1 to 100.", 400);
-				}
+				const page = paginationParams(url);
+				if (page instanceof Response) return page;
 				const rows = await db
 					.select()
 					.from(subscription)
 					.where(eq(subscription.userId, caller.userId))
 					.orderBy(asc(subscription.createdAt))
-					.limit(limit);
+					.limit(page.limit)
+					.offset(page.offset);
 				return json({ items: rows.map(serializeSubscription) });
 			},
 		},

@@ -10,6 +10,7 @@ import {
 	InvoiceError,
 	serializeInvoice,
 } from "../../../../server/invoices";
+import { paginationParams } from "../../../../server/pagination";
 import { invoice } from "../../../../server/schema";
 
 export const Route = createFileRoute("/api/v1/wallet/invoices")({
@@ -29,11 +30,8 @@ export const Route = createFileRoute("/api/v1/wallet/invoices")({
 						400,
 					);
 				}
-				const rawLimit = url.searchParams.get("limit");
-				const limit = rawLimit === null ? 50 : Number(rawLimit);
-				if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-					return apiError("`limit` must be an integer from 1 to 100.", 400);
-				}
+				const page = paginationParams(url);
+				if (page instanceof Response) return page;
 				const rows = await db
 					.select()
 					.from(invoice)
@@ -44,7 +42,8 @@ export const Route = createFileRoute("/api/v1/wallet/invoices")({
 						),
 					)
 					.orderBy(desc(invoice.createdAt))
-					.limit(limit);
+					.limit(page.limit)
+					.offset(page.offset);
 				return json({ items: rows.map(serializeInvoice) });
 			},
 			POST: async ({ request }) => {

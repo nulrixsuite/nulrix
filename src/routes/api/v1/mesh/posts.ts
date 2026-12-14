@@ -7,6 +7,7 @@ import {
 	MeshError,
 	serializePost,
 } from "../../../../server/mesh";
+import { paginationParams } from "../../../../server/pagination";
 
 export const Route = createFileRoute("/api/v1/mesh/posts")({
 	server: {
@@ -15,12 +16,9 @@ export const Route = createFileRoute("/api/v1/mesh/posts")({
 				const caller = await authenticate(request, "mesh:read");
 				if (caller instanceof Response) return caller;
 				const url = new URL(request.url);
-				const rawLimit = url.searchParams.get("limit");
-				const limit = rawLimit === null ? 50 : Number(rawLimit);
-				if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-					return apiError("`limit` must be an integer from 1 to 100.", 400);
-				}
-				return json({ items: await listPosts(caller.userId, limit) });
+				const page = paginationParams(url);
+				if (page instanceof Response) return page;
+				return json({ items: await listPosts(caller.userId, page) });
 			},
 			POST: async ({ request }) => {
 				const caller = await authenticate(request, "mesh:write");

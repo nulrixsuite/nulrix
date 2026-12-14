@@ -249,7 +249,8 @@ GET    /api/v1/activity?limit=50`}
 						<p>
 							Read the queue, create an intent, or transition one by id. Every
 							call is scoped to the workspace that owns the key. List results
-							accept an optional status filter and a limit from 1 to 100.
+							accept an optional status filter and a limit from 1 to 100; every
+							list endpoint also takes an offset for paging.
 						</p>
 						<CodeBlock
 							code={`GET   /api/v1/inbox/intents?status=received&limit=50

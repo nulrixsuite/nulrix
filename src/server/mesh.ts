@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "./db";
 import { recordEvent } from "./events";
+import type { Pagination } from "./pagination";
 import { post, reply } from "./schema";
 
 export class MeshError extends Error {
@@ -136,13 +137,14 @@ export async function getPost(userId: string, id: string) {
 	return { row, replies };
 }
 
-export async function listPosts(userId: string, limit: number) {
+export async function listPosts(userId: string, page: Pagination) {
 	const rows = await db
 		.select()
 		.from(post)
 		.where(eq(post.userId, userId))
 		.orderBy(desc(post.createdAt))
-		.limit(limit);
+		.limit(page.limit)
+		.offset(page.offset);
 	if (rows.length === 0) return [];
 	const replies = await db
 		.select()
