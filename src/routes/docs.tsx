@@ -28,7 +28,7 @@ const SCOPES = [
 	{ scope: "inbox:read", note: "Read intents and delivery state" },
 	{ scope: "inbox:write", note: "Queue intents and transition status" },
 	{ scope: "wallet:pay", note: "Create hosted payment links" },
-	{ scope: "wallet:manage", note: "Create and manage invoices" },
+	{ scope: "wallet:manage", note: "Create and manage invoices and payouts" },
 	{ scope: "mesh:read", note: "Reserved — mesh is dashboard-only" },
 	{ scope: "mesh:write", note: "Reserved — mesh is dashboard-only" },
 ];
@@ -245,7 +245,9 @@ PATCH /api/v1/inbox/intents/:id
 							advance the invoice automatically; you can also reconcile the
 							status by hand. Keys with{" "}
 							<code className="font-mono text-xs">wallet:manage</code> can
-							create invoices and update settlement status;{" "}
+							create invoices, update settlement status, and request payouts;
+							the request fails with a 409 when it exceeds the balance of
+							finished invoices.{" "}
 							<code className="font-mono text-xs">wallet:pay</code> can mint a
 							hosted payment link for an open invoice.
 						</p>
@@ -256,7 +258,10 @@ POST  /api/v1/wallet/invoices
 GET   /api/v1/wallet/invoices/:id
 PATCH /api/v1/wallet/invoices/:id
       { "status": "finished" }
-POST  /api/v1/wallet/invoices/:id/payment-link`}
+POST  /api/v1/wallet/invoices/:id/payment-link
+GET   /api/v1/wallet/payouts?limit=50
+POST  /api/v1/wallet/payouts
+      { "amount": 40, "destination": "npub1…" }`}
 							title="Wallet endpoints"
 						/>
 					</DocSection>

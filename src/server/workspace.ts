@@ -7,7 +7,6 @@ import {
 	type Agent,
 	type AgentStatus,
 	type ApiKey,
-	availableBalance,
 	type DeliveryStatus,
 	formatDay,
 	formatDayTime,
@@ -41,6 +40,7 @@ import {
 	toInboxItem,
 } from "./intents";
 import { attachPaymentLink, createInvoice, setInvoiceStatus } from "./invoices";
+import { createPayout } from "./payouts";
 import {
 	agent,
 	apiKey,
@@ -117,17 +117,6 @@ function requireNpub(value: unknown): string {
 		throw new Error("Agent npub must start with npub1.");
 	}
 	return npub;
-}
-
-function requireAmount(value: unknown): number {
-	const amount = typeof value === "number" ? value : Number.NaN;
-	if (!Number.isFinite(amount) || amount <= 0) {
-		throw new Error("Enter an amount greater than zero.");
-	}
-	if (amount > 1_000_000) {
-		throw new Error("That amount is above the per-request limit.");
-	}
-	return Math.round(amount * 100) / 100;
 }
 
 function requireBool(value: unknown, field: string): boolean {
@@ -538,45 +527,10 @@ export const requestPayoutFn = createServerFn({ method: "POST" })
 	.validator((data: { amount: number; destination: string }) => data)
 	.handler(async ({ data }): Promise<Payout> => {
 		const user = await requireUser();
-		const amount = requireAmount(data.amount);
-		const destination = requireText(data.destination, "Destination", 200);
-		const row = {
-			id: `payout-${randomUUID().slice(0, 8)}`,
+		const row = await createPayout({
 			userId: user.id,
-			amountCents: Math.round(amount * 100),
-			destination,
-			status: "requested",
-			createdAt: new Date(),
-		};
-		await db.transaction(async (tx) => {
-			const invoiceRows = await tx
-				.select()
-				.from(invoice)
-				.where(eq(invoice.userId, user.id));
-			const payoutRows = await tx
-				.select()
-				.from(payout)
-				.where(eq(payout.userId, user.id));
-			const balance = availableBalance(
-				invoiceRows.map(toInvoice),
-				payoutRows.map(toPayout),
-			);
-			if (amount > balance) {
-				throw new Error("That is more than your available balance.");
-			}
-			await tx.insert(payout).values(row);
-		});
-		await recordAudit({
-			userId: user.id,
-			action: "payout.requested",
-			target: row.id,
-			metadata: { amount, destination },
-		});
-		await recordEvent({
-			userId: user.id,
-			type: "payout.requested",
-			target: row.id,
-			payload: { amount },
+			amount: data.amount,
+			destination: data.destination,
 		});
 		return toPayout(row);
 	});

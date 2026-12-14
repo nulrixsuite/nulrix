@@ -183,7 +183,10 @@ export function formatNumber(value: number) {
 	return value.toLocaleString("en-US");
 }
 
-export function availableBalance(invoices: Invoice[], payouts: Payout[]) {
+export function availableBalance(
+	invoices: Array<{ status: string; amount: number }>,
+	payouts: Array<{ status: string; amount: number }>,
+) {
 	const finished = invoices
 		.filter((entry) => entry.status === "finished")
 		.reduce((total, entry) => total + entry.amount, 0);
