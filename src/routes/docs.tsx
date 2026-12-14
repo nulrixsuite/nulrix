@@ -221,10 +221,11 @@ function DocsPage() {
 						</div>
 						<p>
 							Read the queue, create an intent, or transition one by id. Every
-							call is scoped to the workspace that owns the key.
+							call is scoped to the workspace that owns the key. List results
+							accept an optional status filter and a limit from 1 to 100.
 						</p>
 						<CodeBlock
-							code={`GET   /api/v1/inbox/intents
+							code={`GET   /api/v1/inbox/intents?status=received&limit=50
 POST  /api/v1/inbox/intents
 GET   /api/v1/inbox/intents/:id
 PATCH /api/v1/inbox/intents/:id
@@ -236,12 +237,13 @@ PATCH /api/v1/inbox/intents/:id
 					<DocSection id="wallet" title="Wallet">
 						<p>
 							Invoices, payout requests, and subscriptions are recorded in the
-							dashboard today.{" "}
+							dashboard.{" "}
 							<Link to="/app/wallet" className="font-semibold hover:text-core">
 								Open the wallet
 							</Link>{" "}
-							to track statuses; settlement is manual until payment rails ship.
-							Wallet API access is next.
+							to create a hosted NOWPayments link for an invoice. Signed IPNs
+							advance the invoice automatically; you can also reconcile the
+							status by hand. Wallet API access is next.
 						</p>
 					</DocSection>
 

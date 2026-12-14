@@ -72,6 +72,10 @@ Operational notes:
 - Cookie-backed server function calls are rejected unless `Sec-Fetch-Site`,
   `Origin`, or `Referer` matches the app origin. Bearer-key API routes are
   unaffected.
+- Wallet invoices can generate hosted NOWPayments links. Set the provider IPN
+  URL to `https://<origin>/api/webhooks/nowpayments`; unsigned or tampered
+  callbacks are rejected with 401. Without `NOWPAYMENTS_API` and
+  `NOWPAYMENTS_IPN`, invoices stay on manual settlement.
 
 ## Cloudflare Workers
 
