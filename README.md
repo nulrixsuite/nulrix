@@ -48,15 +48,17 @@ pnpm dev        # http://localhost:3000
 
 ## Production
 
-1. Provide:
-   - `TURSO_DATABSE_URI` / `TURSO_DATABASE_TOKEN` — the libSQL database and
-     its auth token.
-   - `BETTER_AUTH_SECRET` — 32+ random bytes for session signing.
-   - `BETTER_AUTH_URL` — the public HTTPS origin (passkeys bind to this host).
-2. `pnpm install && pnpm build`
-3. `pnpm db:migrate`
-4. Run `node dist/server/server.js` behind TLS and point health checks at
-   `GET /api/health` (503 when libSQL cannot answer).
+Runtime secrets come from the Kylrix bundle and are uploaded to the Worker
+with `pnpm secrets:push`:
+
+- `TURSO_DATABSE_URI` / `TURSO_DATABASE_TOKEN` — the libSQL database and its
+  auth token.
+- `BETTER_AUTH_SECRET` — 32+ random bytes for session signing.
+- `NOWPAYMENTS_API` / `NOWPAYMENTS_IPN`, `NULRIX_MEK`.
+
+`BETTER_AUTH_URL` is a plain Worker var in `wrangler.jsonc` and must match the
+public origin. Health checks hit `GET /api/health` (503 when libSQL cannot
+answer). Migrations run against Turso with `pnpm db:migrate:remote`.
 
 Operational notes:
 
@@ -70,6 +72,31 @@ Operational notes:
 - Cookie-backed server function calls are rejected unless `Sec-Fetch-Site`,
   `Origin`, or `Referer` matches the app origin. Bearer-key API routes are
   unaffected.
+
+## Cloudflare Workers
+
+The app targets Cloudflare Workers through `@cloudflare/vite-plugin`. The
+Worker is named `app` and runs at https://app.nulrix.workers.dev;
+`BETTER_AUTH_URL` is set in `wrangler.jsonc`. Local development runs in the
+Workers runtime, so Turso is used there too.
+
+```sh
+pnpm secrets:push   # upload vault secrets to the Worker
+pnpm run deploy     # build and deploy
+pnpm db:migrate:remote
+```
+
+`.github/workflows/deploy.yml` deploys on every push to `main`. Add these
+repository secrets:
+
+- `CLOUDFLARE_API` — API token with Workers Scripts:Edit.
+- `CLOUDFLARE_ACCOUNT_ID`
+- `TURSO_DATABSE_URI`
+- `TURSO_DATABASE_TOKEN`
+
+Worker runtime secrets (`BETTER_AUTH_SECRET`, Turso, NOWPayments, and
+`NULRIX_MEK`) are pushed from the Kylrix bundle with `pnpm secrets:push`; CI
+does not need them for builds.
 
 ## Structure
 
