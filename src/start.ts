@@ -72,7 +72,7 @@ const CORS_HEADERS: Record<string, string> = {
 	"access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
 	"access-control-allow-headers": "Authorization, Content-Type",
 	"access-control-expose-headers":
-		"ratelimit-limit, ratelimit-remaining, ratelimit-reset, retry-after",
+		"ratelimit-limit, ratelimit-remaining, ratelimit-reset, retry-after, idempotent-replayed",
 	"access-control-max-age": "86400",
 };
 

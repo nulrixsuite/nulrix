@@ -1,4 +1,10 @@
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+	index,
+	integer,
+	sqliteTable,
+	text,
+	uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 const timestamp = (name: string) =>
 	integer(name, { mode: "timestamp" }).notNull();
@@ -274,6 +280,29 @@ export const payout = sqliteTable(
 	(table) => [index("payout_user_idx").on(table.userId)],
 );
 
+export const idempotencyKey = sqliteTable(
+	"idempotency_key",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		endpoint: text("endpoint").notNull(),
+		key: text("key").notNull(),
+		status: integer("status"),
+		body: text("body"),
+		createdAt: timestamp("created_at"),
+	},
+	(table) => [
+		uniqueIndex("idempotency_scope_idx").on(
+			table.userId,
+			table.endpoint,
+			table.key,
+		),
+		index("idempotency_created_idx").on(table.createdAt),
+	],
+);
+
 export const post = sqliteTable(
 	"post",
 	{
@@ -326,6 +355,7 @@ export const schema = {
 	workspaceEvent,
 	subscription,
 	payout,
+	idempotencyKey,
 	post,
 	reply,
 };

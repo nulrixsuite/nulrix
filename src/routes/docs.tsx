@@ -208,6 +208,16 @@ function DocsPage() {
 							show only the preview. The API answers CORS preflights, so browser
 							clients can call it as long as they send the bearer header.
 						</p>
+						<p>
+							Every create call accepts an{" "}
+							<code className="font-mono text-xs">Idempotency-Key</code> header.
+							Replaying the same key on the same endpoint returns the first
+							response for 24 hours, marked with{" "}
+							<code className="font-mono text-xs">
+								idempotent-replayed: true
+							</code>
+							, so a retried request cannot queue twice.
+						</p>
 						<CodeBlock
 							code={`GET    /api/v1/keys?limit=50
 POST   /api/v1/keys

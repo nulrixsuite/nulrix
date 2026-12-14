@@ -6,6 +6,7 @@ import {
 	serializeAgent,
 } from "../../../server/agents";
 import { apiError, authenticate, json } from "../../../server/api-auth";
+import { withIdempotency } from "../../../server/idempotency";
 
 export const Route = createFileRoute("/api/v1/agents")({
 	server: {
@@ -25,39 +26,45 @@ export const Route = createFileRoute("/api/v1/agents")({
 			POST: async ({ request }) => {
 				const caller = await authenticate(request, "inbox:write");
 				if (caller instanceof Response) return caller;
-				let body: unknown;
-				try {
-					body = await request.json();
-				} catch {
-					return apiError("Body must be JSON.", 400);
-				}
-				if (!body || typeof body !== "object" || Array.isArray(body)) {
-					return apiError("Body must be a JSON object.", 400);
-				}
-				const input = body as Record<string, unknown>;
-				try {
-					const row = await createAgent({
-						userId: caller.userId,
-						name: input.name,
-						npub: input.npub,
-						description: input.description,
-						scopes: input.scopes,
-						allowedScopes: caller.scopes,
-					});
-					return json(serializeAgent(row), 201);
-				} catch (error) {
-					if (error instanceof AgentError) {
-						return apiError(error.message, error.status);
-					}
-					console.error(
-						JSON.stringify({
-							level: "error",
-							msg: "agent_create_failed",
-							error: error instanceof Error ? error.message : String(error),
-						}),
-					);
-					return apiError("Could not create agent.", 500);
-				}
+				return withIdempotency(
+					request,
+					{ userId: caller.userId, endpoint: "POST /api/v1/agents" },
+					async () => {
+						let body: unknown;
+						try {
+							body = await request.json();
+						} catch {
+							return apiError("Body must be JSON.", 400);
+						}
+						if (!body || typeof body !== "object" || Array.isArray(body)) {
+							return apiError("Body must be a JSON object.", 400);
+						}
+						const input = body as Record<string, unknown>;
+						try {
+							const row = await createAgent({
+								userId: caller.userId,
+								name: input.name,
+								npub: input.npub,
+								description: input.description,
+								scopes: input.scopes,
+								allowedScopes: caller.scopes,
+							});
+							return json(serializeAgent(row), 201);
+						} catch (error) {
+							if (error instanceof AgentError) {
+								return apiError(error.message, error.status);
+							}
+							console.error(
+								JSON.stringify({
+									level: "error",
+									msg: "agent_create_failed",
+									error: error instanceof Error ? error.message : String(error),
+								}),
+							);
+							return apiError("Could not create agent.", 500);
+						}
+					},
+				);
 			},
 		},
 	},
