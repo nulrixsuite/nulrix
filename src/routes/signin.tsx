@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowRightIcon, CheckIcon, KeyIcon } from "../components/icons";
+import { OAuthButtons } from "../components/oauth-buttons";
 import { Logo } from "../components/site-chrome";
 import { ThemeToggle } from "../components/theme-toggle";
 import { Button, Card, Field, Input } from "../components/ui";
@@ -148,10 +149,16 @@ function SignInPage() {
 						<span className="h-px flex-1 bg-line-soft" />
 					</div>
 
+					<OAuthButtons
+						callbackURL={redirect}
+						disabled={pending}
+						onError={setError}
+					/>
+
 					<Button
 						type="button"
 						variant="secondary"
-						className="w-full"
+						className="mt-2 w-full"
 						disabled={pending}
 						onClick={() => void passkeySignIn()}
 					>

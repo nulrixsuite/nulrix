@@ -24,6 +24,7 @@
     "check": "biome check"
   },
   "dependencies": {
+    "@agentmail/agentid-better-auth": "^0.1.1",
     "@better-auth/passkey": "^1.7.30",
     "@libsql/client": "^0.18.0",
     "@tailwindcss/vite": "^4.1.18",

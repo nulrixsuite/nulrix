@@ -1,6 +1,8 @@
+import { agentid } from "@agentmail/agentid-better-auth";
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { genericOAuth } from "better-auth/plugins";
 import { db } from "./db";
 import { authSecret, env } from "./env";
 import { schema } from "./schema";
@@ -23,6 +25,26 @@ function createAuth() {
 		secret: authSecret(),
 		database: drizzleAdapter(db, { provider: "sqlite", schema }),
 		emailAndPassword: { enabled: true },
+		socialProviders: {
+			...(env.googleClientId && env.googleClientSecret
+				? {
+						google: {
+							clientId: env.googleClientId,
+							clientSecret: env.googleClientSecret,
+							redirectURI: env.googleRedirectUri || undefined,
+						},
+					}
+				: {}),
+			...(env.githubClientId && env.githubClientSecret
+				? {
+						github: {
+							clientId: env.githubClientId,
+							clientSecret: env.githubClientSecret,
+							redirectURI: env.githubRedirectUri || undefined,
+						},
+					}
+				: {}),
+		},
 		user: {
 			additionalFields: {
 				npub: { type: "string", required: false, input: true },
@@ -48,6 +70,17 @@ function createAuth() {
 				rpID: host.hostname,
 				rpName: "Nulrix",
 				origin: host.origin,
+			}),
+			genericOAuth({
+				config:
+					env.agentIdClientId && env.agentIdClientSecret
+						? [
+								agentid({
+									clientId: env.agentIdClientId,
+									clientSecret: env.agentIdClientSecret,
+								}),
+							]
+						: [],
 			}),
 		],
 		trustedOrigins: [

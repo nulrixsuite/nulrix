@@ -55,9 +55,17 @@ Runtime secrets come from the Kylrix bundle and are uploaded with
   auth token.
 - `BETTER_AUTH_SECRET` — 32+ random bytes for session signing.
 - `NOWPAYMENTS_API` / `NOWPAYMENTS_IPN`, `NULRIX_MEK`.
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and `GITHUB_CLIENT_ID` /
+  `GITHUB_CLIENT_SECRET` — social sign-in. Set `GOOGLE_REDIRECT_URI` and
+  `GITHUB_REDIRECT_URI` when the registered callback differs from
+  `$BETTER_AUTH_URL/api/auth/callback/{google,github}`.
+- `AGENTID_CLIENT` / `AGENTID_SECRET` — "Continue with AgentID" through Better
+  Auth Generic OAuth. Register `$BETTER_AUTH_URL/api/auth/callback/agentid` in
+  the AgentID console.
 
-`BETTER_AUTH_URL` is a plain Worker var in `wrangler.jsonc` and must match the
-public origin. Health checks hit `GET /api/health` (503 when libSQL cannot
+Providers stay disabled until their credentials are present, so local setups
+can run without them. `BETTER_AUTH_URL` is a plain Worker var in
+`cloudflare.config.ts` and must match the public origin. Health checks hit `GET /api/health` (503 when libSQL cannot
 answer). Migrations run against Turso with `pnpm db:migrate:remote`.
 
 Operational notes:

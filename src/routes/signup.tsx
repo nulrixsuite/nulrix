@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowRightIcon, CheckIcon, KeyIcon } from "../components/icons";
+import { OAuthButtons } from "../components/oauth-buttons";
 import { Logo } from "../components/site-chrome";
 import { ThemeToggle } from "../components/theme-toggle";
 import { Button, Card, Field, Input } from "../components/ui";
@@ -129,6 +130,18 @@ function SignUpPage() {
 							{!pending && <ArrowRightIcon size={14} />}
 						</Button>
 					</form>
+
+					<div className="my-4 flex items-center gap-3 text-xs">
+						<span className="h-px flex-1 bg-line-soft" />
+						or
+						<span className="h-px flex-1 bg-line-soft" />
+					</div>
+
+					<OAuthButtons
+						callbackURL="/app"
+						disabled={pending}
+						onError={setError}
+					/>
 
 					<p className="mt-4 text-xs leading-relaxed">
 						Already have an account?{" "}
