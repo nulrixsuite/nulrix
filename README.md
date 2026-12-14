@@ -72,8 +72,8 @@ Operational notes:
 
 - API keys are limited to 120 requests per minute through the Cloudflare Rate
   Limiting binding, with an in-process fallback when the binding is absent.
-- Creating intents, invoices, payouts, keys, agents, and mesh posts honors an
-  `Idempotency-Key` header. Replays return the first response for 24 hours and
+- Creating intents, invoices, payment links, payouts, keys, agents, and mesh
+  posts honors an `Idempotency-Key` header. Replays return the first response for 24 hours and
   set `idempotent-replayed: true`. JSON request bodies on `/api/v1` are capped
   at 32 KB.
 - Workspace mutations append to a Turso `workspace_event` outbox. The dashboard
