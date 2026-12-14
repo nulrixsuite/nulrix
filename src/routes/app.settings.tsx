@@ -420,6 +420,15 @@ function SettingsPage() {
 
 					<Card className="p-5">
 						<SectionHeader
+							title="Sessions"
+							description="Devices signed in to this account."
+							action={<ShieldIcon size={15} />}
+						/>
+						<SessionManager />
+					</Card>
+
+					<Card className="p-5">
+						<SectionHeader
 							title="Sign-in methods"
 							description="Every way this account can sign in."
 						/>
@@ -504,6 +513,135 @@ function SettingsPage() {
 				</div>
 			</div>
 		</div>
+	);
+}
+
+type SessionRow = {
+	id: string;
+	token: string;
+	createdAt: Date | string;
+	ipAddress?: string | null;
+	userAgent?: string | null;
+};
+
+function describeDevice(userAgent: string | null | undefined) {
+	if (!userAgent) return "Unknown device";
+	const browser = /Edg\//.test(userAgent)
+		? "Edge"
+		: /Firefox\//.test(userAgent)
+			? "Firefox"
+			: /Chrome\//.test(userAgent)
+				? "Chrome"
+				: /Safari\//.test(userAgent)
+					? "Safari"
+					: "Browser";
+	const os = /Windows/.test(userAgent)
+		? "Windows"
+		: /Android/.test(userAgent)
+			? "Android"
+			: /iPhone|iPad/.test(userAgent)
+				? "iOS"
+				: /Mac OS X|Macintosh/.test(userAgent)
+					? "macOS"
+					: /Linux/.test(userAgent)
+						? "Linux"
+						: "";
+	return os ? `${browser} on ${os}` : browser;
+}
+
+function SessionManager() {
+	const [sessions, setSessions] = useState<SessionRow[] | null>(null);
+	const [currentToken, setCurrentToken] = useState<string | null>(null);
+	const [pending, setPending] = useState<string | null>(null);
+	const [error, setError] = useState<string | null>(null);
+
+	const load = useCallback(async () => {
+		const [list, active] = await Promise.all([
+			authClient.listSessions(),
+			authClient.getSession(),
+		]);
+		if (list.error) {
+			setError(list.error.message ?? "Could not load sessions.");
+			setSessions([]);
+			return;
+		}
+		setSessions((list.data ?? []) as SessionRow[]);
+		setCurrentToken(active.data?.session?.token ?? null);
+	}, []);
+
+	useEffect(() => {
+		void load();
+	}, [load]);
+
+	async function revoke(token: string) {
+		setError(null);
+		setPending(token);
+		try {
+			const result = await authClient.revokeSession({ token });
+			if (result.error) {
+				setError(result.error.message ?? "Could not revoke that session.");
+				return;
+			}
+			await load();
+		} catch {
+			setError("Could not revoke that session.");
+		} finally {
+			setPending(null);
+		}
+	}
+
+	return (
+		<>
+			<div className="mt-4 space-y-2">
+				{sessions === null && <p className="text-xs">Loading sessions…</p>}
+				{sessions?.map((row) => {
+					const current = row.token === currentToken;
+					return (
+						<div
+							key={row.id}
+							className="flex flex-wrap items-center gap-3 rounded-lg border border-line px-3 py-2"
+						>
+							<span className="grid size-7 shrink-0 place-items-center rounded-md bg-raised">
+								<ShieldIcon size={14} />
+							</span>
+							<span className="min-w-0 flex-1">
+								<span className="block truncate text-sm font-medium">
+									{describeDevice(row.userAgent)}
+								</span>
+								<span className="block truncate text-xs">
+									{row.ipAddress ?? "Unknown address"} · started{" "}
+									{formatDate(row.createdAt)}
+								</span>
+							</span>
+							{current ? (
+								<Badge tone="secure">this device</Badge>
+							) : (
+								<button
+									type="button"
+									onClick={() => void revoke(row.token)}
+									disabled={pending !== null}
+									className="text-xs font-medium hover:text-danger disabled:opacity-45"
+								>
+									{pending === row.token ? "Revoking…" : "Revoke"}
+								</button>
+							)}
+						</div>
+					);
+				})}
+				{sessions?.length === 0 && !error && (
+					<p className="text-xs">No active sessions found.</p>
+				)}
+			</div>
+			{error && (
+				<p className="mt-3 rounded-md border border-danger bg-surface px-3 py-2 text-xs">
+					{error}
+				</p>
+			)}
+			<p className="mt-3 text-xs leading-relaxed">
+				Revoking a session signs that device out immediately. This device stays
+				signed in until you sign out.
+			</p>
+		</>
 	);
 }
 
