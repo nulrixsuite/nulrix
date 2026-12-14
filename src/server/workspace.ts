@@ -37,6 +37,7 @@ import {
 	queueIntent,
 	toInboxItem,
 } from "./intents";
+import { createHostedInvoice, paymentsConfigured } from "./payments";
 import {
 	agent,
 	apiKey,
@@ -279,6 +280,9 @@ function toInvoice(row: {
 	method: string;
 	memo: string;
 	createdAt: Date;
+	providerInvoiceId?: string | null;
+	paymentUrl?: string | null;
+	providerStatus?: string | null;
 }): Invoice {
 	return {
 		id: row.id,
@@ -289,6 +293,9 @@ function toInvoice(row: {
 		createdAt: formatDay(row.createdAt),
 		method: row.method,
 		memo: row.memo,
+		providerInvoiceId: row.providerInvoiceId ?? null,
+		paymentUrl: row.paymentUrl ?? null,
+		providerStatus: row.providerStatus ?? null,
 	};
 }
 
@@ -504,6 +511,44 @@ export const createInvoiceFn = createServerFn({ method: "POST" })
 		};
 		await db.insert(invoice).values(row);
 		return toInvoice(row);
+	});
+
+export const createInvoicePaymentLinkFn = createServerFn({ method: "POST" })
+	.validator((data: { id: string }) => data)
+	.handler(async ({ data }): Promise<Invoice> => {
+		const user = await requireUser();
+		const [row] = await db
+			.select()
+			.from(invoice)
+			.where(and(eq(invoice.id, data.id), eq(invoice.userId, user.id)))
+			.limit(1);
+		if (!row) throw new Error("Invoice not found.");
+		if (row.paymentUrl) return toInvoice(row);
+		if (!paymentsConfigured()) {
+			throw new Error(
+				"NOWPayments is not configured. Add NOWPAYMENTS_API and NOWPAYMENTS_IPN.",
+			);
+		}
+		if (row.status !== "waiting" && row.status !== "confirming") {
+			throw new Error("Only open invoices can take a payment link.");
+		}
+		const hosted = await createHostedInvoice({
+			orderId: row.id,
+			amount: row.amountCents / 100,
+			description: `${row.id} · ${row.customer}`,
+		});
+		const [updated] = await db
+			.update(invoice)
+			.set({
+				providerInvoiceId: hosted.id,
+				paymentUrl: hosted.invoiceUrl,
+				providerStatus: "waiting",
+				method: "NOWPayments",
+				updatedAt: new Date(),
+			})
+			.where(and(eq(invoice.id, row.id), eq(invoice.userId, user.id)))
+			.returning();
+		return toInvoice(updated);
 	});
 
 export const setInvoiceStatusFn = createServerFn({ method: "POST" })

@@ -62,6 +62,9 @@ export type Invoice = {
 	createdAt: string;
 	method: string;
 	memo: string;
+	providerInvoiceId: string | null;
+	paymentUrl: string | null;
+	providerStatus: string | null;
 };
 
 export type Subscription = {

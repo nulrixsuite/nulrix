@@ -6,6 +6,7 @@ import { RailMeta, RailPanel, RailSection, useRail } from "../components/rail";
 import {
 	Badge,
 	Button,
+	buttonClass,
 	Card,
 	CopyButton,
 	cn,
@@ -102,7 +103,7 @@ function WalletPage() {
 		<div>
 			<PageHeader
 				title="Money that reconciles"
-				description="Invoices, subscriptions, and payouts in one ledger. Settlement is manual until payment rails ship."
+				description="Invoices, subscriptions, and payouts in one ledger. Hosted NOWPayments links settle crypto payments automatically."
 				actions={
 					<Button size="sm" onClick={openNewInvoice}>
 						<PlusIcon size={15} />
@@ -291,8 +292,10 @@ function InvoicePanel({
 	id: string;
 	controls: RailControls;
 }) {
-	const { invoices, setInvoiceStatus } = useAppStore();
+	const { invoices, setInvoiceStatus, createInvoicePaymentLink } =
+		useAppStore();
 	const [error, setError] = useState<string | null>(null);
+	const [linkPending, setLinkPending] = useState(false);
 	const invoice = invoices.find((entry) => entry.id === id);
 
 	if (!invoice) {
@@ -304,6 +307,8 @@ function InvoicePanel({
 	}
 
 	const invoiceId = invoice.id;
+	const canTakeLink =
+		invoice.status === "waiting" || invoice.status === "confirming";
 
 	function move(next: InvoiceStatus) {
 		setError(null);
@@ -316,6 +321,22 @@ function InvoicePanel({
 		});
 	}
 
+	async function createPaymentLink() {
+		setError(null);
+		setLinkPending(true);
+		try {
+			await createInvoicePaymentLink(invoiceId);
+		} catch (failure) {
+			setError(
+				failure instanceof Error
+					? failure.message
+					: "Could not create a payment link.",
+			);
+		} finally {
+			setLinkPending(false);
+		}
+	}
+
 	return (
 		<RailPanel
 			controls={controls}
@@ -325,16 +346,40 @@ function InvoicePanel({
 				<div className="space-y-2">
 					<div className="flex items-center justify-between gap-2">
 						<CopyButton value={invoice.id} label="Copy id" />
-						{invoice.status === "waiting" && (
-							<Button size="sm" onClick={() => move("confirming")}>
-								Confirm payment
-							</Button>
-						)}
-						{invoice.status === "confirming" && (
-							<Button size="sm" onClick={() => move("finished")}>
-								Mark paid
-							</Button>
-						)}
+						<div className="flex flex-wrap items-center justify-end gap-2">
+							{invoice.paymentUrl ? (
+								<>
+									<CopyButton value={invoice.paymentUrl} label="Copy link" />
+									<a
+										href={invoice.paymentUrl}
+										target="_blank"
+										rel="noreferrer"
+										className={buttonClass("secondary", "sm")}
+									>
+										Open link
+									</a>
+								</>
+							) : (
+								<Button
+									size="sm"
+									variant="secondary"
+									onClick={createPaymentLink}
+									disabled={linkPending || !canTakeLink}
+								>
+									{linkPending ? "Creating…" : "Payment link"}
+								</Button>
+							)}
+							{invoice.status === "waiting" && (
+								<Button size="sm" onClick={() => move("confirming")}>
+									Confirm payment
+								</Button>
+							)}
+							{invoice.status === "confirming" && (
+								<Button size="sm" onClick={() => move("finished")}>
+									Mark paid
+								</Button>
+							)}
+						</div>
 					</div>
 					{error && (
 						<p className="rounded-md border border-danger bg-surface px-3 py-2 text-xs">
@@ -362,6 +407,18 @@ function InvoicePanel({
 								value: <InvoiceBadge status={invoice.status} />,
 							},
 							{ label: "Method", value: invoice.method },
+							...(invoice.providerStatus
+								? [
+										{
+											label: "Gateway status",
+											value: (
+												<span className="capitalize">
+													{invoice.providerStatus.replaceAll("_", " ")}
+												</span>
+											),
+										},
+									]
+								: []),
 							{ label: "Created", value: invoice.createdAt },
 							{ label: "Memo", value: invoice.memo },
 						]}
@@ -414,15 +471,38 @@ function InvoicePanel({
 					/>
 					<p className="mt-3 text-xs leading-relaxed">
 						No fees are configured yet, so a finished invoice counts in full.
-						Statuses advance manually: waiting → confirming → finished.
+						Statuses advance from NOWPayments webhooks, or manually while
+						reconciling: waiting → confirming → finished.
 					</p>
 				</RailSection>
 
 				<RailSection title="Settlement">
-					<p className="text-xs leading-relaxed">
-						Settlement is manual. An invoice is finished once you record that
-						payment arrived; no gateway call is made.
-					</p>
+					{invoice.paymentUrl ? (
+						<>
+							<RailMeta
+								rows={[
+									{ label: "Gateway", value: "NOWPayments" },
+									{
+										label: "Gateway status",
+										value: (
+											<span className="capitalize">
+												{invoice.providerStatus ?? "waiting"}
+											</span>
+										),
+									},
+								]}
+							/>
+							<p className="mt-3 text-xs leading-relaxed">
+								Share the hosted link with your customer. Signed IPNs update
+								this invoice and count it toward your balance when finished.
+							</p>
+						</>
+					) : (
+						<p className="text-xs leading-relaxed">
+							Create a hosted NOWPayments link to accept crypto. Until then the
+							invoice is settled manually once you record that payment arrived.
+						</p>
+					)}
 				</RailSection>
 			</div>
 		</RailPanel>

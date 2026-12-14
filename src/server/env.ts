@@ -13,6 +13,8 @@ export const env = {
 		"file:.data/nulrix.db",
 	databaseAuthToken:
 		process.env.TURSO_DATABASE_TOKEN ?? process.env.DATABASE_AUTH_TOKEN,
+	nowPaymentsApi: process.env.NOWPAYMENTS_API ?? "",
+	nowPaymentsIpn: process.env.NOWPAYMENTS_IPN ?? "",
 	isProduction: process.env.NODE_ENV === "production",
 };
 

@@ -13,6 +13,7 @@ import {
 	createApiKeyFn,
 	createIntentFn,
 	createInvoiceFn,
+	createInvoicePaymentLinkFn,
 	createPostFn,
 	createReplyFn,
 	removeRelayFn,
@@ -63,6 +64,7 @@ type AppStore = WorkspaceSnapshot & {
 		memo: string;
 	}) => Promise<Invoice>;
 	setInvoiceStatus: (id: string, status: InvoiceStatus) => Promise<void>;
+	createInvoicePaymentLink: (id: string) => Promise<Invoice>;
 	requestPayout: (amount: number, destination: string) => Promise<Payout>;
 	addPost: (content: string) => Promise<void>;
 	addReply: (postId: string, content: string) => Promise<void>;
@@ -150,6 +152,14 @@ export function AppStoreProvider({
 		},
 		[],
 	);
+
+	const createInvoicePaymentLink = useCallback(async (id: string) => {
+		const invoice = await createInvoicePaymentLinkFn({ data: { id } });
+		setInvoices((prev) =>
+			prev.map((entry) => (entry.id === invoice.id ? invoice : entry)),
+		);
+		return invoice;
+	}, []);
 
 	const requestPayout = useCallback(
 		async (amount: number, destination: string) => {
@@ -280,6 +290,7 @@ export function AppStoreProvider({
 			addInboxItem,
 			addInvoice,
 			setInvoiceStatus,
+			createInvoicePaymentLink,
 			requestPayout,
 			addPost,
 			addReply,
@@ -307,6 +318,7 @@ export function AppStoreProvider({
 			addInboxItem,
 			addInvoice,
 			setInvoiceStatus,
+			createInvoicePaymentLink,
 			requestPayout,
 			addPost,
 			addReply,
