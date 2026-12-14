@@ -41,6 +41,7 @@ import {
 	toInboxItem,
 } from "./intents";
 import { attachPaymentLink, createInvoice, setInvoiceStatus } from "./invoices";
+import { createPost, createReply } from "./mesh";
 import { createPayout } from "./payouts";
 import {
 	agent,
@@ -541,22 +542,11 @@ export const createPostFn = createServerFn({ method: "POST" })
 	.handler(async ({ data }): Promise<Post> => {
 		const user = await requireUser();
 		const current = await ensureProfile(user.id);
-		const row = {
-			id: `post-${randomUUID().slice(0, 8)}`,
+		const row = await createPost({
 			userId: user.id,
 			author: user.name,
 			npub: current.npub ?? "",
-			content: requireText(data.content, "Post", 4000),
-			tags: JSON.stringify(["note"]),
-			boosts: 0,
-			zaps: 0,
-			createdAt: new Date(),
-		};
-		await db.insert(post).values(row);
-		await recordEvent({
-			userId: user.id,
-			type: "post.created",
-			target: row.id,
+			content: data.content,
 		});
 		return toPost(row, []);
 	});
@@ -566,29 +556,12 @@ export const createReplyFn = createServerFn({ method: "POST" })
 	.handler(async ({ data }): Promise<Reply> => {
 		const user = await requireUser();
 		const current = await ensureProfile(user.id);
-		const [parent] = await db
-			.select({ id: post.id })
-			.from(post)
-			.where(and(eq(post.id, data.postId), eq(post.userId, user.id)))
-			.limit(1);
-		if (!parent) {
-			throw new Error("This thread is no longer available.");
-		}
-		const row = {
-			id: `reply-${randomUUID().slice(0, 8)}`,
-			postId: data.postId,
+		const row = await createReply({
 			userId: user.id,
 			author: user.name,
 			npub: current.npub ?? "",
-			content: requireText(data.content, "Reply", 4000),
-			createdAt: new Date(),
-		};
-		await db.insert(reply).values(row);
-		await recordEvent({
-			userId: user.id,
-			type: "reply.created",
-			target: row.postId,
-			payload: { replyId: row.id },
+			postId: data.postId,
+			content: data.content,
 		});
 		return toReply(row);
 	});

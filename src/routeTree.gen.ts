@@ -30,10 +30,12 @@ import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
 import { Route as ApiWebhooksNowpaymentsRouteImport } from './routes/api/webhooks/nowpayments'
 import { Route as ApiV1InboxIntentsRouteImport } from './routes/api/v1/inbox/intents'
 import { Route as ApiV1KeysIdRouteImport } from './routes/api/v1/keys/$id'
+import { Route as ApiV1MeshPostsRouteImport } from './routes/api/v1/mesh/posts'
 import { Route as ApiV1WalletInvoicesRouteImport } from './routes/api/v1/wallet/invoices'
 import { Route as ApiV1WalletPayoutsRouteImport } from './routes/api/v1/wallet/payouts'
 import { Route as ApiV1InboxIntentsIdRouteImport } from './routes/api/v1/inbox/intents/$id'
 import { Route as ApiV1WalletInvoicesIdRouteImport } from './routes/api/v1/wallet/invoices/$id'
+import { Route as ApiV1MeshPostsIdRepliesRouteImport } from './routes/api/v1/mesh/posts/$id/replies'
 import { Route as ApiV1WalletInvoicesIdPaymentLinkRouteImport } from './routes/api/v1/wallet/invoices/$id.payment-link'
 
 const IndexRoute = IndexRouteImport.update({
@@ -141,6 +143,11 @@ const ApiV1KeysIdRoute = ApiV1KeysIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ApiV1KeysRoute,
 } as any)
+const ApiV1MeshPostsRoute = ApiV1MeshPostsRouteImport.update({
+  id: '/api/v1/mesh/posts',
+  path: '/api/v1/mesh/posts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1WalletInvoicesRoute = ApiV1WalletInvoicesRouteImport.update({
   id: '/api/v1/wallet/invoices',
   path: '/api/v1/wallet/invoices',
@@ -160,6 +167,11 @@ const ApiV1WalletInvoicesIdRoute = ApiV1WalletInvoicesIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => ApiV1WalletInvoicesRoute,
+} as any)
+const ApiV1MeshPostsIdRepliesRoute = ApiV1MeshPostsIdRepliesRouteImport.update({
+  id: '/$id/replies',
+  path: '/$id/replies',
+  getParentRoute: () => ApiV1MeshPostsRoute,
 } as any)
 const ApiV1WalletInvoicesIdPaymentLinkRoute =
   ApiV1WalletInvoicesIdPaymentLinkRouteImport.update({
@@ -190,10 +202,12 @@ export interface FileRoutesByFullPath {
   '/api/webhooks/nowpayments': typeof ApiWebhooksNowpaymentsRoute
   '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
   '/api/v1/keys/$id': typeof ApiV1KeysIdRoute
+  '/api/v1/mesh/posts': typeof ApiV1MeshPostsRouteWithChildren
   '/api/v1/wallet/invoices': typeof ApiV1WalletInvoicesRouteWithChildren
   '/api/v1/wallet/payouts': typeof ApiV1WalletPayoutsRoute
   '/api/v1/inbox/intents/$id': typeof ApiV1InboxIntentsIdRoute
   '/api/v1/wallet/invoices/$id': typeof ApiV1WalletInvoicesIdRouteWithChildren
+  '/api/v1/mesh/posts/$id/replies': typeof ApiV1MeshPostsIdRepliesRoute
   '/api/v1/wallet/invoices/$id/payment-link': typeof ApiV1WalletInvoicesIdPaymentLinkRoute
 }
 export interface FileRoutesByTo {
@@ -217,10 +231,12 @@ export interface FileRoutesByTo {
   '/api/webhooks/nowpayments': typeof ApiWebhooksNowpaymentsRoute
   '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
   '/api/v1/keys/$id': typeof ApiV1KeysIdRoute
+  '/api/v1/mesh/posts': typeof ApiV1MeshPostsRouteWithChildren
   '/api/v1/wallet/invoices': typeof ApiV1WalletInvoicesRouteWithChildren
   '/api/v1/wallet/payouts': typeof ApiV1WalletPayoutsRoute
   '/api/v1/inbox/intents/$id': typeof ApiV1InboxIntentsIdRoute
   '/api/v1/wallet/invoices/$id': typeof ApiV1WalletInvoicesIdRouteWithChildren
+  '/api/v1/mesh/posts/$id/replies': typeof ApiV1MeshPostsIdRepliesRoute
   '/api/v1/wallet/invoices/$id/payment-link': typeof ApiV1WalletInvoicesIdPaymentLinkRoute
 }
 export interface FileRoutesById {
@@ -246,10 +262,12 @@ export interface FileRoutesById {
   '/api/webhooks/nowpayments': typeof ApiWebhooksNowpaymentsRoute
   '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
   '/api/v1/keys/$id': typeof ApiV1KeysIdRoute
+  '/api/v1/mesh/posts': typeof ApiV1MeshPostsRouteWithChildren
   '/api/v1/wallet/invoices': typeof ApiV1WalletInvoicesRouteWithChildren
   '/api/v1/wallet/payouts': typeof ApiV1WalletPayoutsRoute
   '/api/v1/inbox/intents/$id': typeof ApiV1InboxIntentsIdRoute
   '/api/v1/wallet/invoices/$id': typeof ApiV1WalletInvoicesIdRouteWithChildren
+  '/api/v1/mesh/posts/$id/replies': typeof ApiV1MeshPostsIdRepliesRoute
   '/api/v1/wallet/invoices/$id/payment-link': typeof ApiV1WalletInvoicesIdPaymentLinkRoute
 }
 export interface FileRouteTypes {
@@ -276,10 +294,12 @@ export interface FileRouteTypes {
     | '/api/webhooks/nowpayments'
     | '/api/v1/inbox/intents'
     | '/api/v1/keys/$id'
+    | '/api/v1/mesh/posts'
     | '/api/v1/wallet/invoices'
     | '/api/v1/wallet/payouts'
     | '/api/v1/inbox/intents/$id'
     | '/api/v1/wallet/invoices/$id'
+    | '/api/v1/mesh/posts/$id/replies'
     | '/api/v1/wallet/invoices/$id/payment-link'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -303,10 +323,12 @@ export interface FileRouteTypes {
     | '/api/webhooks/nowpayments'
     | '/api/v1/inbox/intents'
     | '/api/v1/keys/$id'
+    | '/api/v1/mesh/posts'
     | '/api/v1/wallet/invoices'
     | '/api/v1/wallet/payouts'
     | '/api/v1/inbox/intents/$id'
     | '/api/v1/wallet/invoices/$id'
+    | '/api/v1/mesh/posts/$id/replies'
     | '/api/v1/wallet/invoices/$id/payment-link'
   id:
     | '__root__'
@@ -331,10 +353,12 @@ export interface FileRouteTypes {
     | '/api/webhooks/nowpayments'
     | '/api/v1/inbox/intents'
     | '/api/v1/keys/$id'
+    | '/api/v1/mesh/posts'
     | '/api/v1/wallet/invoices'
     | '/api/v1/wallet/payouts'
     | '/api/v1/inbox/intents/$id'
     | '/api/v1/wallet/invoices/$id'
+    | '/api/v1/mesh/posts/$id/replies'
     | '/api/v1/wallet/invoices/$id/payment-link'
   fileRoutesById: FileRoutesById
 }
@@ -351,6 +375,7 @@ export interface RootRouteChildren {
   ApiV1MeRoute: typeof ApiV1MeRoute
   ApiWebhooksNowpaymentsRoute: typeof ApiWebhooksNowpaymentsRoute
   ApiV1InboxIntentsRoute: typeof ApiV1InboxIntentsRouteWithChildren
+  ApiV1MeshPostsRoute: typeof ApiV1MeshPostsRouteWithChildren
   ApiV1WalletInvoicesRoute: typeof ApiV1WalletInvoicesRouteWithChildren
   ApiV1WalletPayoutsRoute: typeof ApiV1WalletPayoutsRoute
 }
@@ -504,6 +529,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1KeysIdRouteImport
       parentRoute: typeof ApiV1KeysRoute
     }
+    '/api/v1/mesh/posts': {
+      id: '/api/v1/mesh/posts'
+      path: '/api/v1/mesh/posts'
+      fullPath: '/api/v1/mesh/posts'
+      preLoaderRoute: typeof ApiV1MeshPostsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/wallet/invoices': {
       id: '/api/v1/wallet/invoices'
       path: '/api/v1/wallet/invoices'
@@ -531,6 +563,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/v1/wallet/invoices/$id'
       preLoaderRoute: typeof ApiV1WalletInvoicesIdRouteImport
       parentRoute: typeof ApiV1WalletInvoicesRoute
+    }
+    '/api/v1/mesh/posts/$id/replies': {
+      id: '/api/v1/mesh/posts/$id/replies'
+      path: '/$id/replies'
+      fullPath: '/api/v1/mesh/posts/$id/replies'
+      preLoaderRoute: typeof ApiV1MeshPostsIdRepliesRouteImport
+      parentRoute: typeof ApiV1MeshPostsRoute
     }
     '/api/v1/wallet/invoices/$id/payment-link': {
       id: '/api/v1/wallet/invoices/$id/payment-link'
@@ -589,6 +628,18 @@ const ApiV1InboxIntentsRouteChildren: ApiV1InboxIntentsRouteChildren = {
 const ApiV1InboxIntentsRouteWithChildren =
   ApiV1InboxIntentsRoute._addFileChildren(ApiV1InboxIntentsRouteChildren)
 
+interface ApiV1MeshPostsRouteChildren {
+  ApiV1MeshPostsIdRepliesRoute: typeof ApiV1MeshPostsIdRepliesRoute
+}
+
+const ApiV1MeshPostsRouteChildren: ApiV1MeshPostsRouteChildren = {
+  ApiV1MeshPostsIdRepliesRoute: ApiV1MeshPostsIdRepliesRoute,
+}
+
+const ApiV1MeshPostsRouteWithChildren = ApiV1MeshPostsRoute._addFileChildren(
+  ApiV1MeshPostsRouteChildren,
+)
+
 interface ApiV1WalletInvoicesIdRouteChildren {
   ApiV1WalletInvoicesIdPaymentLinkRoute: typeof ApiV1WalletInvoicesIdPaymentLinkRoute
 }
@@ -626,6 +677,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1MeRoute: ApiV1MeRoute,
   ApiWebhooksNowpaymentsRoute: ApiWebhooksNowpaymentsRoute,
   ApiV1InboxIntentsRoute: ApiV1InboxIntentsRouteWithChildren,
+  ApiV1MeshPostsRoute: ApiV1MeshPostsRouteWithChildren,
   ApiV1WalletInvoicesRoute: ApiV1WalletInvoicesRouteWithChildren,
   ApiV1WalletPayoutsRoute: ApiV1WalletPayoutsRoute,
 }

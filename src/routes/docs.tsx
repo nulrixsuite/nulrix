@@ -29,8 +29,8 @@ const SCOPES = [
 	{ scope: "inbox:write", note: "Queue intents and transition status" },
 	{ scope: "wallet:pay", note: "Create hosted payment links" },
 	{ scope: "wallet:manage", note: "Create and manage invoices and payouts" },
-	{ scope: "mesh:read", note: "Reserved — mesh is dashboard-only" },
-	{ scope: "mesh:write", note: "Reserved — mesh is dashboard-only" },
+	{ scope: "mesh:read", note: "Read mesh posts and replies" },
+	{ scope: "mesh:write", note: "Publish posts and replies" },
 ];
 
 const quickstartSample = `curl -X POST "$NULRIX_HOST/api/v1/inbox/intents" \\
@@ -129,9 +129,8 @@ function DocsPage() {
 						Identity and delivery from one API.
 					</h1>
 					<p className="mt-4 max-w-2xl text-sm leading-relaxed md:text-base">
-						Scoped keys and lease-backed delivery. Start with one call, then
-						manage invoices and mesh posts in the dashboard while their APIs are
-						built.
+						Scoped keys and lease-backed delivery. Queue intents, move money,
+						and publish to the mesh feed from one API.
 					</p>
 					<div className="mt-6 flex flex-wrap gap-2">
 						<Link to="/signin" className={buttonClass("primary", "md")}>
@@ -183,12 +182,10 @@ function DocsPage() {
 
 					<DocSection id="authentication" title="Authentication">
 						<p>
-							Keys are scoped. The inbox, wallet, and key-management APIs
-							enforce their scopes; mesh scopes are reserved for upcoming
-							endpoints. Revocation is immediate and needs no restart. A key
-							with <code className="font-mono text-xs">auth:*</code> can list,
-							mint, and revoke keys, but it can only grant scopes it already
-							holds.
+							Keys are scoped, and every API enforces the scope each call
+							requires. Revocation is immediate and needs no restart. A key with{" "}
+							<code className="font-mono text-xs">auth:*</code> can list, mint,
+							and revoke keys, but it can only grant scopes it already holds.
 						</p>
 						<div className="overflow-hidden rounded-lg border border-line">
 							{SCOPES.map((row) => (
@@ -283,10 +280,21 @@ POST  /api/v1/wallet/payouts
 					<DocSection id="mesh" title="Mesh">
 						<p>
 							The mesh feed and replies use the same identity as your inbox and
-							wallet, so agents and people share one roster. Publishing is
-							dashboard-only for now; feed and post API access arrives with the
-							mesh API.
+							wallet, so agents and people share one roster. Reading needs{" "}
+							<code className="font-mono text-xs">mesh:read</code>; publishing
+							posts and replies needs{" "}
+							<code className="font-mono text-xs">mesh:write</code>. Posts are
+							scoped to your workspace, and replies to a post you do not own
+							return 404.
 						</p>
+						<CodeBlock
+							code={`GET   /api/v1/mesh/posts?limit=50
+POST  /api/v1/mesh/posts
+      { "content": "Shipped the mesh feed API." }
+POST  /api/v1/mesh/posts/:id/replies
+      { "content": "Replies are live too." }`}
+							title="Mesh endpoints"
+						/>
 					</DocSection>
 
 					<DocSection id="errors" title="Errors">
