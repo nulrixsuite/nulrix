@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { eq } from "drizzle-orm";
 import { apiError, json } from "../../../server/api-auth";
+import { recordAudit } from "../../../server/audit";
 import { db } from "../../../server/db";
 import { invoiceStatusFor, verifyIpnSignature } from "../../../server/payments";
 import { invoice, paymentEvent } from "../../../server/schema";
@@ -97,6 +98,12 @@ export const Route = createFileRoute("/api/webhooks/nowpayments")({
 					.update(invoice)
 					.set({ status, providerStatus, updatedAt: new Date() })
 					.where(eq(invoice.id, row.id));
+				await recordAudit({
+					userId: row.userId,
+					action: "invoice.provider_status",
+					target: row.id,
+					metadata: { status: providerStatus, mapped: status },
+				});
 				return json({ ok: true, invoice: row.id, status });
 			},
 		},

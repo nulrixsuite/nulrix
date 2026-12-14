@@ -29,6 +29,7 @@ import {
 	type WorkspacePrefs,
 	type WorkspaceSnapshot,
 } from "../lib/data";
+import { recordAudit } from "./audit";
 import { getAuth } from "./auth";
 import { db } from "./db";
 import {
@@ -508,6 +509,12 @@ export const createInvoiceFn = createServerFn({ method: "POST" })
 			updatedAt: new Date(),
 		};
 		await db.insert(invoice).values(row);
+		await recordAudit({
+			userId: user.id,
+			action: "invoice.created",
+			target: id,
+			metadata: { amount },
+		});
 		return toInvoice(row);
 	});
 
@@ -546,6 +553,11 @@ export const createInvoicePaymentLinkFn = createServerFn({ method: "POST" })
 			})
 			.where(and(eq(invoice.id, row.id), eq(invoice.userId, user.id)))
 			.returning();
+		await recordAudit({
+			userId: user.id,
+			action: "invoice.payment_link",
+			target: row.id,
+		});
 		return toInvoice(updated);
 	});
 
@@ -560,6 +572,12 @@ export const setInvoiceStatusFn = createServerFn({ method: "POST" })
 			.update(invoice)
 			.set({ status: data.status, updatedAt: new Date() })
 			.where(and(eq(invoice.id, data.id), eq(invoice.userId, user.id)));
+		await recordAudit({
+			userId: user.id,
+			action: "invoice.status",
+			target: data.id,
+			metadata: { status: data.status },
+		});
 	});
 
 export const requestPayoutFn = createServerFn({ method: "POST" })
@@ -593,6 +611,12 @@ export const requestPayoutFn = createServerFn({ method: "POST" })
 				throw new Error("That is more than your available balance.");
 			}
 			await tx.insert(payout).values(row);
+		});
+		await recordAudit({
+			userId: user.id,
+			action: "payout.requested",
+			target: row.id,
+			metadata: { amount, destination },
 		});
 		return toPayout(row);
 	});
@@ -667,6 +691,11 @@ export const createAgentFn = createServerFn({ method: "POST" })
 			updatedAt: new Date(),
 		};
 		await db.insert(agent).values(row);
+		await recordAudit({
+			userId: user.id,
+			action: "agent.created",
+			target: row.id,
+		});
 		return toAgent(row);
 	});
 
@@ -681,6 +710,12 @@ export const setAgentStatusFn = createServerFn({ method: "POST" })
 			.update(agent)
 			.set({ status: data.status, updatedAt: new Date() })
 			.where(and(eq(agent.id, data.id), eq(agent.userId, user.id)));
+		await recordAudit({
+			userId: user.id,
+			action: "agent.status",
+			target: data.id,
+			metadata: { status: data.status },
+		});
 	});
 
 export const setAgentScopesFn = createServerFn({ method: "POST" })
@@ -696,6 +731,11 @@ export const setAgentScopesFn = createServerFn({ method: "POST" })
 				updatedAt: new Date(),
 			})
 			.where(and(eq(agent.id, data.id), eq(agent.userId, user.id)));
+		await recordAudit({
+			userId: user.id,
+			action: "agent.scopes",
+			target: data.id,
+		});
 	});
 
 export const createApiKeyFn = createServerFn({ method: "POST" })
@@ -718,6 +758,11 @@ export const createApiKeyFn = createServerFn({ method: "POST" })
 			updatedAt: new Date(),
 		};
 		await db.insert(apiKey).values(row);
+		await recordAudit({
+			userId: user.id,
+			action: "api_key.created",
+			target: row.id,
+		});
 		return { key: toApiKey(row), raw };
 	});
 
@@ -729,6 +774,11 @@ export const revokeApiKeyFn = createServerFn({ method: "POST" })
 			.update(apiKey)
 			.set({ status: "revoked", updatedAt: new Date() })
 			.where(and(eq(apiKey.id, data.id), eq(apiKey.userId, user.id)));
+		await recordAudit({
+			userId: user.id,
+			action: "api_key.revoked",
+			target: data.id,
+		});
 	});
 
 export const saveProfileFn = createServerFn({ method: "POST" })
@@ -775,6 +825,14 @@ export const saveSettingsFn = createServerFn({ method: "POST" })
 				updatedAt: new Date(),
 			})
 			.where(eq(profile.userId, user.id));
+		await recordAudit({
+			userId: user.id,
+			action: "settings.updated",
+			metadata: {
+				passkeyPayout: data.security.passkeyPayout,
+				hideNsec: data.security.hideNsec,
+			},
+		});
 	});
 
 export const addRelayFn = createServerFn({ method: "POST" })
@@ -820,8 +878,12 @@ export const removeRelayFn = createServerFn({ method: "POST" })
 
 export const signOutEverywhereFn = createServerFn({ method: "POST" }).handler(
 	async () => {
-		await requireUser();
+		const user = await requireUser();
 		await getAuth().api.revokeSessions({ headers: getRequestHeaders() });
+		await recordAudit({
+			userId: user.id,
+			action: "sessions.revoked",
+		});
 	},
 );
 

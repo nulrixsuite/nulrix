@@ -142,6 +142,22 @@ export const apiKey = sqliteTable(
 	(table) => [index("api_key_user_idx").on(table.userId)],
 );
 
+export const auditEvent = sqliteTable(
+	"audit_event",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		action: text("action").notNull(),
+		target: text("target"),
+		metadata: text("metadata").notNull().default("{}"),
+		ipAddress: text("ip_address"),
+		createdAt: timestamp("created_at"),
+	},
+	(table) => [index("audit_event_user_idx").on(table.userId, table.createdAt)],
+);
+
 export const intent = sqliteTable(
 	"intent",
 	{
@@ -287,6 +303,7 @@ export const schema = {
 	profile,
 	agent,
 	apiKey,
+	auditEvent,
 	intent,
 	invoice,
 	paymentEvent,
