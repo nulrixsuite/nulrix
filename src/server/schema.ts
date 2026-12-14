@@ -190,6 +190,25 @@ export const invoice = sqliteTable(
 	],
 );
 
+export const paymentEvent = sqliteTable(
+	"payment_event",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		invoiceId: text("invoice_id")
+			.notNull()
+			.references(() => invoice.id, { onDelete: "cascade" }),
+		providerInvoiceId: text("provider_invoice_id").notNull(),
+		providerPaymentId: text("provider_payment_id"),
+		status: text("status").notNull(),
+		payload: text("payload").notNull(),
+		receivedAt: timestamp("received_at"),
+	},
+	(table) => [index("payment_event_invoice_idx").on(table.invoiceId)],
+);
+
 export const subscription = sqliteTable(
 	"subscription",
 	{
@@ -270,6 +289,7 @@ export const schema = {
 	apiKey,
 	intent,
 	invoice,
+	paymentEvent,
 	subscription,
 	payout,
 	post,

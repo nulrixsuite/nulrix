@@ -36,6 +36,13 @@
       "when": 1797207125641,
       "tag": "0004_milky_annihilus",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797217995274,
+      "tag": "0005_powerful_freak",
+      "breakpoints": true
     }
   ]
 }

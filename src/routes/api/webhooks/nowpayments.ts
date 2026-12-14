@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { apiError, json } from "../../../server/api-auth";
 import { db } from "../../../server/db";
 import { invoiceStatusFor, verifyIpnSignature } from "../../../server/payments";
-import { invoice } from "../../../server/schema";
+import { invoice, paymentEvent } from "../../../server/schema";
 
 const OPEN_STATUSES = new Set(["waiting", "confirming", "partially_paid"]);
 
@@ -22,6 +22,7 @@ export const Route = createFileRoute("/api/webhooks/nowpayments")({
 				}
 				let payload: {
 					payment_status?: unknown;
+					payment_id?: unknown;
 					invoice_id?: unknown;
 					order_id?: unknown;
 				};
@@ -44,22 +45,49 @@ export const Route = createFileRoute("/api/webhooks/nowpayments")({
 				const orderId =
 					typeof payload.order_id === "string" ? payload.order_id : null;
 
-				let row: { id: string; status: string } | undefined;
+				let row: { id: string; status: string; userId: string } | undefined;
 				if (providerInvoiceId) {
 					[row] = await db
-						.select({ id: invoice.id, status: invoice.status })
+						.select({
+							id: invoice.id,
+							status: invoice.status,
+							userId: invoice.userId,
+						})
 						.from(invoice)
 						.where(eq(invoice.providerInvoiceId, providerInvoiceId))
 						.limit(1);
 				}
 				if (!row && orderId) {
 					[row] = await db
-						.select({ id: invoice.id, status: invoice.status })
+						.select({
+							id: invoice.id,
+							status: invoice.status,
+							userId: invoice.userId,
+						})
 						.from(invoice)
 						.where(eq(invoice.id, orderId))
 						.limit(1);
 				}
 				if (!row) return json({ ok: true, ignored: "unknown invoice" });
+
+				const providerPaymentId =
+					payload.payment_id === undefined || payload.payment_id === null
+						? null
+						: String(payload.payment_id);
+				const eventId = `${providerInvoiceId ?? row.id}:${providerPaymentId ?? "invoice"}:${providerStatus}`;
+				await db
+					.insert(paymentEvent)
+					.values({
+						id: eventId,
+						userId: row.userId,
+						invoiceId: row.id,
+						providerInvoiceId: providerInvoiceId ?? row.id,
+						providerPaymentId,
+						status: providerStatus,
+						payload: rawBody.slice(0, 32_000),
+						receivedAt: new Date(),
+					})
+					.onConflictDoNothing();
 
 				if (row.status === "finished" && OPEN_STATUSES.has(status)) {
 					return json({ ok: true, ignored: "stale status" });
