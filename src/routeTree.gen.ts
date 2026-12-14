@@ -27,10 +27,12 @@ import { Route as AppWalletRouteImport } from './routes/app.wallet'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1KeysRouteImport } from './routes/api/v1/keys'
 import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
+import { Route as ApiV1SubscriptionsRouteImport } from './routes/api/v1/subscriptions'
 import { Route as ApiWebhooksNowpaymentsRouteImport } from './routes/api/webhooks/nowpayments'
 import { Route as ApiV1InboxIntentsRouteImport } from './routes/api/v1/inbox/intents'
 import { Route as ApiV1KeysIdRouteImport } from './routes/api/v1/keys/$id'
 import { Route as ApiV1MeshPostsRouteImport } from './routes/api/v1/mesh/posts'
+import { Route as ApiV1SubscriptionsIdRouteImport } from './routes/api/v1/subscriptions/$id'
 import { Route as ApiV1WalletInvoicesRouteImport } from './routes/api/v1/wallet/invoices'
 import { Route as ApiV1WalletPayoutsRouteImport } from './routes/api/v1/wallet/payouts'
 import { Route as ApiV1InboxIntentsIdRouteImport } from './routes/api/v1/inbox/intents/$id'
@@ -129,6 +131,11 @@ const ApiV1MeRoute = ApiV1MeRouteImport.update({
   path: '/api/v1/me',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1SubscriptionsRoute = ApiV1SubscriptionsRouteImport.update({
+  id: '/api/v1/subscriptions',
+  path: '/api/v1/subscriptions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWebhooksNowpaymentsRoute = ApiWebhooksNowpaymentsRouteImport.update({
   id: '/api/webhooks/nowpayments',
   path: '/api/webhooks/nowpayments',
@@ -148,6 +155,11 @@ const ApiV1MeshPostsRoute = ApiV1MeshPostsRouteImport.update({
   id: '/api/v1/mesh/posts',
   path: '/api/v1/mesh/posts',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1SubscriptionsIdRoute = ApiV1SubscriptionsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiV1SubscriptionsRoute,
 } as any)
 const ApiV1WalletInvoicesRoute = ApiV1WalletInvoicesRouteImport.update({
   id: '/api/v1/wallet/invoices',
@@ -205,10 +217,12 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/keys': typeof ApiV1KeysRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/subscriptions': typeof ApiV1SubscriptionsRouteWithChildren
   '/api/webhooks/nowpayments': typeof ApiWebhooksNowpaymentsRoute
   '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
   '/api/v1/keys/$id': typeof ApiV1KeysIdRoute
   '/api/v1/mesh/posts': typeof ApiV1MeshPostsRouteWithChildren
+  '/api/v1/subscriptions/$id': typeof ApiV1SubscriptionsIdRoute
   '/api/v1/wallet/invoices': typeof ApiV1WalletInvoicesRouteWithChildren
   '/api/v1/wallet/payouts': typeof ApiV1WalletPayoutsRouteWithChildren
   '/api/v1/inbox/intents/$id': typeof ApiV1InboxIntentsIdRoute
@@ -235,10 +249,12 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/keys': typeof ApiV1KeysRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/subscriptions': typeof ApiV1SubscriptionsRouteWithChildren
   '/api/webhooks/nowpayments': typeof ApiWebhooksNowpaymentsRoute
   '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
   '/api/v1/keys/$id': typeof ApiV1KeysIdRoute
   '/api/v1/mesh/posts': typeof ApiV1MeshPostsRouteWithChildren
+  '/api/v1/subscriptions/$id': typeof ApiV1SubscriptionsIdRoute
   '/api/v1/wallet/invoices': typeof ApiV1WalletInvoicesRouteWithChildren
   '/api/v1/wallet/payouts': typeof ApiV1WalletPayoutsRouteWithChildren
   '/api/v1/inbox/intents/$id': typeof ApiV1InboxIntentsIdRoute
@@ -267,10 +283,12 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/keys': typeof ApiV1KeysRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/subscriptions': typeof ApiV1SubscriptionsRouteWithChildren
   '/api/webhooks/nowpayments': typeof ApiWebhooksNowpaymentsRoute
   '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
   '/api/v1/keys/$id': typeof ApiV1KeysIdRoute
   '/api/v1/mesh/posts': typeof ApiV1MeshPostsRouteWithChildren
+  '/api/v1/subscriptions/$id': typeof ApiV1SubscriptionsIdRoute
   '/api/v1/wallet/invoices': typeof ApiV1WalletInvoicesRouteWithChildren
   '/api/v1/wallet/payouts': typeof ApiV1WalletPayoutsRouteWithChildren
   '/api/v1/inbox/intents/$id': typeof ApiV1InboxIntentsIdRoute
@@ -300,10 +318,12 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/v1/keys'
     | '/api/v1/me'
+    | '/api/v1/subscriptions'
     | '/api/webhooks/nowpayments'
     | '/api/v1/inbox/intents'
     | '/api/v1/keys/$id'
     | '/api/v1/mesh/posts'
+    | '/api/v1/subscriptions/$id'
     | '/api/v1/wallet/invoices'
     | '/api/v1/wallet/payouts'
     | '/api/v1/inbox/intents/$id'
@@ -330,10 +350,12 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/v1/keys'
     | '/api/v1/me'
+    | '/api/v1/subscriptions'
     | '/api/webhooks/nowpayments'
     | '/api/v1/inbox/intents'
     | '/api/v1/keys/$id'
     | '/api/v1/mesh/posts'
+    | '/api/v1/subscriptions/$id'
     | '/api/v1/wallet/invoices'
     | '/api/v1/wallet/payouts'
     | '/api/v1/inbox/intents/$id'
@@ -361,10 +383,12 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/v1/keys'
     | '/api/v1/me'
+    | '/api/v1/subscriptions'
     | '/api/webhooks/nowpayments'
     | '/api/v1/inbox/intents'
     | '/api/v1/keys/$id'
     | '/api/v1/mesh/posts'
+    | '/api/v1/subscriptions/$id'
     | '/api/v1/wallet/invoices'
     | '/api/v1/wallet/payouts'
     | '/api/v1/inbox/intents/$id'
@@ -385,6 +409,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1KeysRoute: typeof ApiV1KeysRouteWithChildren
   ApiV1MeRoute: typeof ApiV1MeRoute
+  ApiV1SubscriptionsRoute: typeof ApiV1SubscriptionsRouteWithChildren
   ApiWebhooksNowpaymentsRoute: typeof ApiWebhooksNowpaymentsRoute
   ApiV1InboxIntentsRoute: typeof ApiV1InboxIntentsRouteWithChildren
   ApiV1MeshPostsRoute: typeof ApiV1MeshPostsRouteWithChildren
@@ -520,6 +545,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1MeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/subscriptions': {
+      id: '/api/v1/subscriptions'
+      path: '/api/v1/subscriptions'
+      fullPath: '/api/v1/subscriptions'
+      preLoaderRoute: typeof ApiV1SubscriptionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/webhooks/nowpayments': {
       id: '/api/webhooks/nowpayments'
       path: '/api/webhooks/nowpayments'
@@ -547,6 +579,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/v1/mesh/posts'
       preLoaderRoute: typeof ApiV1MeshPostsRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/subscriptions/$id': {
+      id: '/api/v1/subscriptions/$id'
+      path: '/$id'
+      fullPath: '/api/v1/subscriptions/$id'
+      preLoaderRoute: typeof ApiV1SubscriptionsIdRouteImport
+      parentRoute: typeof ApiV1SubscriptionsRoute
     }
     '/api/v1/wallet/invoices': {
       id: '/api/v1/wallet/invoices'
@@ -636,6 +675,17 @@ const ApiV1KeysRouteWithChildren = ApiV1KeysRoute._addFileChildren(
   ApiV1KeysRouteChildren,
 )
 
+interface ApiV1SubscriptionsRouteChildren {
+  ApiV1SubscriptionsIdRoute: typeof ApiV1SubscriptionsIdRoute
+}
+
+const ApiV1SubscriptionsRouteChildren: ApiV1SubscriptionsRouteChildren = {
+  ApiV1SubscriptionsIdRoute: ApiV1SubscriptionsIdRoute,
+}
+
+const ApiV1SubscriptionsRouteWithChildren =
+  ApiV1SubscriptionsRoute._addFileChildren(ApiV1SubscriptionsRouteChildren)
+
 interface ApiV1InboxIntentsRouteChildren {
   ApiV1InboxIntentsIdRoute: typeof ApiV1InboxIntentsIdRoute
 }
@@ -705,6 +755,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1KeysRoute: ApiV1KeysRouteWithChildren,
   ApiV1MeRoute: ApiV1MeRoute,
+  ApiV1SubscriptionsRoute: ApiV1SubscriptionsRouteWithChildren,
   ApiWebhooksNowpaymentsRoute: ApiWebhooksNowpaymentsRoute,
   ApiV1InboxIntentsRoute: ApiV1InboxIntentsRouteWithChildren,
   ApiV1MeshPostsRoute: ApiV1MeshPostsRouteWithChildren,

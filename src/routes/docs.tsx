@@ -256,9 +256,9 @@ PATCH /api/v1/inbox/intents/:id
 							advance the invoice automatically; you can also reconcile the
 							status by hand. Keys with{" "}
 							<code className="font-mono text-xs">wallet:manage</code> can
-							create invoices, update settlement status, and request payouts;
-							the request fails with a 409 when it exceeds the balance of
-							finished invoices.{" "}
+							create invoices, update settlement status, request payouts, and
+							read subscriptions; a payout request fails with a 409 when it
+							exceeds the balance of finished invoices.{" "}
 							<code className="font-mono text-xs">wallet:pay</code> can mint a
 							hosted payment link for an open invoice.
 						</p>
@@ -273,7 +273,9 @@ POST  /api/v1/wallet/invoices/:id/payment-link
 GET   /api/v1/wallet/payouts?limit=50
 POST  /api/v1/wallet/payouts
       { "amount": 40, "destination": "npub1…" }
-GET   /api/v1/wallet/payouts/:id`}
+GET   /api/v1/wallet/payouts/:id
+GET   /api/v1/subscriptions?limit=50
+GET   /api/v1/subscriptions/:id`}
 							title="Wallet endpoints"
 						/>
 					</DocSection>
