@@ -121,6 +121,21 @@ export function serializePost(
 	};
 }
 
+export async function getPost(userId: string, id: string) {
+	const [row] = await db
+		.select()
+		.from(post)
+		.where(and(eq(post.id, id), eq(post.userId, userId)))
+		.limit(1);
+	if (!row) return null;
+	const replies = await db
+		.select()
+		.from(reply)
+		.where(and(eq(reply.postId, id), eq(reply.userId, userId)))
+		.orderBy(asc(reply.createdAt));
+	return { row, replies };
+}
+
 export async function listPosts(userId: string, limit: number) {
 	const rows = await db
 		.select()

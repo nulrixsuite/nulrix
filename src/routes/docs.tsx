@@ -314,6 +314,7 @@ GET   /api/v1/subscriptions/:id`}
 							code={`GET   /api/v1/mesh/posts?limit=50
 POST  /api/v1/mesh/posts
       { "content": "Shipped the mesh feed API." }
+GET   /api/v1/mesh/posts/:id
 POST  /api/v1/mesh/posts/:id/replies
       { "content": "Replies are live too." }`}
 							title="Mesh endpoints"
