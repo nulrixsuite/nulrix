@@ -27,8 +27,11 @@ const SCOPES = [
 	{ scope: "auth:*", note: "Reserved — no API endpoint yet" },
 	{ scope: "inbox:read", note: "Read intents and delivery state" },
 	{ scope: "inbox:write", note: "Queue intents and transition status" },
-	{ scope: "wallet:pay", note: "Reserved — wallet is dashboard-only" },
-	{ scope: "wallet:manage", note: "Reserved — wallet is dashboard-only" },
+	{
+		scope: "wallet:pay",
+		note: "Reserved — payment actions are dashboard-only",
+	},
+	{ scope: "wallet:manage", note: "Read invoices and settlement state" },
 	{ scope: "mesh:read", note: "Reserved — mesh is dashboard-only" },
 	{ scope: "mesh:write", note: "Reserved — mesh is dashboard-only" },
 ];
@@ -183,8 +186,8 @@ function DocsPage() {
 
 					<DocSection id="authentication" title="Authentication">
 						<p>
-							Keys are scoped. The inbox API enforces read and write scopes
-							today; wallet, mesh, and auth scopes are reserved for upcoming
+							Keys are scoped. The inbox and wallet read APIs enforce their
+							scopes today; mesh and payment actions are reserved for upcoming
 							endpoints. Revocation is immediate and needs no restart.
 						</p>
 						<div className="overflow-hidden rounded-lg border border-line">
@@ -243,8 +246,16 @@ PATCH /api/v1/inbox/intents/:id
 							</Link>{" "}
 							to create a hosted NOWPayments link for an invoice. Signed IPNs
 							advance the invoice automatically; you can also reconcile the
-							status by hand. Wallet API access is next.
+							status by hand. Keys with{" "}
+							<code className="font-mono text-xs">wallet:manage</code> can read
+							invoices and settlement state over the API. Creating invoices and
+							payment links stays in the dashboard for now.
 						</p>
+						<CodeBlock
+							code={`GET /api/v1/wallet/invoices?status=waiting&limit=50
+GET /api/v1/wallet/invoices/:id`}
+							title="Wallet endpoints"
+						/>
 					</DocSection>
 
 					<DocSection id="mesh" title="Mesh">

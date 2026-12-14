@@ -40,6 +40,7 @@ import {
 	queueIntent,
 	toInboxItem,
 } from "./intents";
+import { INVOICE_STATUSES } from "./invoices";
 import { createHostedInvoice, paymentsConfigured } from "./payments";
 import {
 	agent,
@@ -56,15 +57,6 @@ import {
 } from "./schema";
 
 const DEFAULT_RELAYS: Relay[] = [];
-const INVOICE_STATUSES: InvoiceStatus[] = [
-	"waiting",
-	"confirming",
-	"finished",
-	"partially_paid",
-	"expired",
-	"failed",
-	"refunded",
-];
 
 async function requireUser() {
 	const session = await getAuth().api.getSession({
