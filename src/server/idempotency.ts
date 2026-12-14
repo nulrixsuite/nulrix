@@ -66,7 +66,13 @@ export async function withIdempotency(
 			},
 		});
 	}
-	const response = await run();
+	let response: Response;
+	try {
+		response = await run();
+	} catch (error) {
+		await db.delete(idempotencyKey).where(eq(idempotencyKey.id, claim.id));
+		throw error;
+	}
 	const body = await response.clone().text();
 	if (response.status < 500) {
 		await db
