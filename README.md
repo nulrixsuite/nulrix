@@ -48,8 +48,8 @@ pnpm dev        # http://localhost:3000
 
 ## Production
 
-Runtime secrets come from the Kylrix bundle and are uploaded to the Worker
-with `pnpm secrets:push`:
+Runtime secrets come from the Kylrix bundle and are uploaded with
+`pnpm run deploy`:
 
 - `TURSO_DATABSE_URI` / `TURSO_DATABASE_TOKEN` — the libSQL database and its
   auth token.
@@ -75,28 +75,28 @@ Operational notes:
 
 ## Cloudflare Workers
 
-The app targets Cloudflare Workers through `@cloudflare/vite-plugin`. The
-Worker is named `app` and runs at https://app.nulrix.workers.dev;
-`BETTER_AUTH_URL` is set in `wrangler.jsonc`. Local development runs in the
-Workers runtime, so Turso is used there too.
+The app targets Cloudflare Workers through `@cloudflare/vite-plugin` and the
+`cf` CLI. The Worker is named `app` and runs at
+https://app.nulrix.workers.dev. `cloudflare.config.ts` declares the Worker,
+its secret bindings, and the `BETTER_AUTH_URL` text binding. Local development
+runs in the Workers runtime, so Turso is used there too.
 
 ```sh
-pnpm secrets:push   # upload vault secrets to the Worker
-pnpm run deploy     # build and deploy
 pnpm db:migrate:remote
+pnpm run deploy     # builds, deploys, and uploads vault secrets
 ```
 
-`.github/workflows/deploy.yml` deploys on every push to `main`. Add these
-repository secrets:
+`.github/workflows/deploy.yml` deploys on every push to `main` without touching
+secrets. Add these repository secrets:
 
 - `CLOUDFLARE_API` — API token with Workers Scripts:Edit.
 - `CLOUDFLARE_ACCOUNT_ID`
 - `TURSO_DATABSE_URI`
 - `TURSO_DATABASE_TOKEN`
 
-Worker runtime secrets (`BETTER_AUTH_SECRET`, Turso, NOWPayments, and
-`NULRIX_MEK`) are pushed from the Kylrix bundle with `pnpm secrets:push`; CI
-does not need them for builds.
+Runtime secrets (`BETTER_AUTH_SECRET`, Turso, NOWPayments, and `NULRIX_MEK`)
+stay in the Kylrix bundle and are uploaded by `pnpm run deploy` through
+`cf deploy --secrets-file`.
 
 ## Structure
 
