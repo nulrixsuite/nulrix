@@ -25,6 +25,7 @@ import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppUpgradeRouteImport } from './routes/app.upgrade'
 import { Route as AppWalletRouteImport } from './routes/app.wallet'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiV1ActivityRouteImport } from './routes/api/v1/activity'
 import { Route as ApiV1AgentsRouteImport } from './routes/api/v1/agents'
 import { Route as ApiV1KeysRouteImport } from './routes/api/v1/keys'
 import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
@@ -121,6 +122,11 @@ const AppWalletRoute = AppWalletRouteImport.update({
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1ActivityRoute = ApiV1ActivityRouteImport.update({
+  id: '/api/v1/activity',
+  path: '/api/v1/activity',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1AgentsRoute = ApiV1AgentsRouteImport.update({
@@ -227,6 +233,7 @@ export interface FileRoutesByFullPath {
   '/app/wallet': typeof AppWalletRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/activity': typeof ApiV1ActivityRoute
   '/api/v1/agents': typeof ApiV1AgentsRouteWithChildren
   '/api/v1/keys': typeof ApiV1KeysRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
@@ -261,6 +268,7 @@ export interface FileRoutesByTo {
   '/app/wallet': typeof AppWalletRoute
   '/app': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/activity': typeof ApiV1ActivityRoute
   '/api/v1/agents': typeof ApiV1AgentsRouteWithChildren
   '/api/v1/keys': typeof ApiV1KeysRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
@@ -297,6 +305,7 @@ export interface FileRoutesById {
   '/app/wallet': typeof AppWalletRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/activity': typeof ApiV1ActivityRoute
   '/api/v1/agents': typeof ApiV1AgentsRouteWithChildren
   '/api/v1/keys': typeof ApiV1KeysRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
@@ -334,6 +343,7 @@ export interface FileRouteTypes {
     | '/app/wallet'
     | '/app/'
     | '/api/auth/$'
+    | '/api/v1/activity'
     | '/api/v1/agents'
     | '/api/v1/keys'
     | '/api/v1/me'
@@ -368,6 +378,7 @@ export interface FileRouteTypes {
     | '/app/wallet'
     | '/app'
     | '/api/auth/$'
+    | '/api/v1/activity'
     | '/api/v1/agents'
     | '/api/v1/keys'
     | '/api/v1/me'
@@ -403,6 +414,7 @@ export interface FileRouteTypes {
     | '/app/wallet'
     | '/app/'
     | '/api/auth/$'
+    | '/api/v1/activity'
     | '/api/v1/agents'
     | '/api/v1/keys'
     | '/api/v1/me'
@@ -431,6 +443,7 @@ export interface RootRouteChildren {
   ApiEventsRoute: typeof ApiEventsRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiV1ActivityRoute: typeof ApiV1ActivityRoute
   ApiV1AgentsRoute: typeof ApiV1AgentsRouteWithChildren
   ApiV1KeysRoute: typeof ApiV1KeysRouteWithChildren
   ApiV1MeRoute: typeof ApiV1MeRoute
@@ -554,6 +567,13 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/activity': {
+      id: '/api/v1/activity'
+      path: '/api/v1/activity'
+      fullPath: '/api/v1/activity'
+      preLoaderRoute: typeof ApiV1ActivityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/agents': {
@@ -804,6 +824,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiEventsRoute: ApiEventsRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiV1ActivityRoute: ApiV1ActivityRoute,
   ApiV1AgentsRoute: ApiV1AgentsRouteWithChildren,
   ApiV1KeysRoute: ApiV1KeysRouteWithChildren,
   ApiV1MeRoute: ApiV1MeRoute,

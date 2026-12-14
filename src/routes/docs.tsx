@@ -24,7 +24,7 @@ const TOC = [
 ];
 
 const SCOPES = [
-	{ scope: "auth:*", note: "Create and revoke API keys" },
+	{ scope: "auth:*", note: "Create and revoke API keys, read the audit trail" },
 	{ scope: "inbox:read", note: "Read intents, delivery state, and agents" },
 	{
 		scope: "inbox:write",
@@ -188,7 +188,8 @@ function DocsPage() {
 							Keys are scoped, and every API enforces the scope each call
 							requires. Revocation is immediate and needs no restart. A key with{" "}
 							<code className="font-mono text-xs">auth:*</code> can list, mint,
-							and revoke keys, but it can only grant scopes it already holds.
+							and revoke keys and read the audit trail, but it can only grant
+							scopes it already holds.
 						</p>
 						<div className="overflow-hidden rounded-lg border border-line">
 							{SCOPES.map((row) => (
@@ -210,7 +211,8 @@ function DocsPage() {
 							code={`GET    /api/v1/keys?limit=50
 POST   /api/v1/keys
        { "name": "CI worker", "scopes": ["inbox:read", "inbox:write"] }
-DELETE /api/v1/keys/:id`}
+DELETE /api/v1/keys/:id
+GET    /api/v1/activity?limit=50`}
 							title="Key endpoints"
 						/>
 					</DocSection>

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getRequestHeaders } from "@tanstack/react-start/server";
+import { desc, eq } from "drizzle-orm";
 import { db } from "./db";
 import { auditEvent } from "./schema";
 
@@ -43,4 +44,33 @@ export async function recordAudit(input: {
 			}),
 		);
 	}
+}
+
+export async function listAuditEvents(userId: string, limit: number) {
+	return db
+		.select()
+		.from(auditEvent)
+		.where(eq(auditEvent.userId, userId))
+		.orderBy(desc(auditEvent.createdAt))
+		.limit(limit);
+}
+
+export function serializeAuditEvent(row: typeof auditEvent.$inferSelect) {
+	let metadata: Record<string, unknown> = {};
+	try {
+		const parsed = JSON.parse(row.metadata);
+		if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+			metadata = parsed;
+		}
+	} catch {
+		metadata = {};
+	}
+	return {
+		id: row.id,
+		action: row.action,
+		target: row.target,
+		metadata,
+		ip_address: row.ipAddress,
+		created_at: row.createdAt?.toISOString() ?? null,
+	};
 }
