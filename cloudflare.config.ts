@@ -6,6 +6,7 @@ export default defineConfig({
 		compatibilityDate: "2026-12-13",
 		compatibilityFlags: ["nodejs_compat"],
 		observability: { enabled: true },
+		entrypoint: "@tanstack/react-start/server-entry",
 		env: {
 			BETTER_AUTH_URL: bindings.text("https://app.nulrix.workers.dev"),
 			BETTER_AUTH_SECRET: bindings.secret(),
