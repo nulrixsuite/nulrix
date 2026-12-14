@@ -117,6 +117,7 @@ export async function updateAgent(input: {
 	id: string;
 	status?: unknown;
 	scopes?: unknown;
+	allowedScopes?: Scope[];
 }): Promise<typeof agent.$inferSelect> {
 	const changes: {
 		status?: "active" | "paused";
@@ -135,9 +136,17 @@ export async function updateAgent(input: {
 		audit.metadata = { status: input.status };
 	}
 	if (input.scopes !== undefined) {
-		changes.scopes = JSON.stringify(
-			parseScopes(input.scopes, { allowEmpty: true }),
-		);
+		const scopes = parseScopes(input.scopes, { allowEmpty: true });
+		if (
+			input.allowedScopes &&
+			!scopes.every((scope) => input.allowedScopes?.includes(scope))
+		) {
+			throw new AgentError(
+				"This key cannot grant scopes it does not hold.",
+				403,
+			);
+		}
+		changes.scopes = JSON.stringify(scopes);
 		audit.action = "agent.scopes";
 	}
 	const [row] = await db

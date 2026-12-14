@@ -45,6 +45,7 @@ export const Route = createFileRoute("/api/v1/agents/$id")({
 						id: params.id,
 						status: input.status,
 						scopes: input.scopes,
+						allowedScopes: caller.scopes,
 					});
 					return json(serializeAgent(row));
 				} catch (error) {
