@@ -8,6 +8,10 @@ export default defineConfig({
 		observability: { enabled: true },
 		entrypoint: "@tanstack/react-start/server-entry",
 		env: {
+			API_RATE_LIMITER: bindings.rateLimit({
+				namespace: "1201",
+				simple: { limit: 120, period: 60 },
+			}),
 			BETTER_AUTH_URL: bindings.text("https://app.nulrix.workers.dev"),
 			BETTER_AUTH_SECRET: bindings.secret(),
 			TURSO_DATABSE_URI: bindings.secret(),

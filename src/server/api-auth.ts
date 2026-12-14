@@ -42,7 +42,28 @@ const RATE_LIMIT = 120;
 const LAST_USED_THROTTLE_MS = 60_000;
 const buckets = new Map<string, { count: number; resetAt: number }>();
 
-function takeToken(keyId: string) {
+type LimitState =
+	| { ok: true; remaining: number; resetAt: number }
+	| { ok: false; remaining: number; resetAt: number };
+
+async function sharedLimit(keyId: string): Promise<LimitState | null> {
+	try {
+		const { env } = await import("cloudflare:workers");
+		const limiter = env.API_RATE_LIMITER;
+		if (!limiter) return null;
+		const { success } = await limiter.limit({ key: keyId });
+		const resetAt = Date.now() + RATE_WINDOW_MS;
+		return success
+			? { ok: true, remaining: RATE_LIMIT - 1, resetAt }
+			: { ok: false, remaining: 0, resetAt };
+	} catch {
+		return null;
+	}
+}
+
+async function takeToken(keyId: string): Promise<LimitState> {
+	const shared = await sharedLimit(keyId);
+	if (shared) return shared;
 	const now = Date.now();
 	if (buckets.size > 10_000) {
 		for (const [id, entry] of buckets) {
@@ -97,7 +118,7 @@ export async function authenticate(
 	if (scope && !scopes.includes(scope)) {
 		return apiError(`This key is missing the ${scope} scope.`, 403);
 	}
-	const limit = takeToken(key.id);
+	const limit = await takeToken(key.id);
 	if (!limit.ok) {
 		const retryAfter = Math.max(
 			1,
