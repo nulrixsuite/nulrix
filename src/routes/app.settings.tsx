@@ -1,6 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import { CheckIcon, PlusIcon, ShieldIcon } from "../components/icons";
+import { useCallback, useEffect, useState } from "react";
+import { CheckIcon, KeyIcon, PlusIcon, ShieldIcon } from "../components/icons";
+import {
+	OAUTH_PROVIDERS,
+	type OAuthProviderId,
+} from "../components/oauth-buttons";
 import {
 	Badge,
 	Button,
@@ -415,6 +419,14 @@ function SettingsPage() {
 					</Card>
 
 					<Card className="p-5">
+						<SectionHeader
+							title="Sign-in methods"
+							description="Every way this account can sign in."
+						/>
+						<ConnectedAccounts />
+					</Card>
+
+					<Card className="p-5">
 						<SectionHeader title="Security" />
 						<div className="mt-4 space-y-4">
 							<Toggle
@@ -492,6 +504,145 @@ function SettingsPage() {
 				</div>
 			</div>
 		</div>
+	);
+}
+
+function ConnectedAccounts() {
+	const [accounts, setAccounts] = useState<Array<{
+		id: string;
+		providerId: string;
+	}> | null>(null);
+	const [pending, setPending] = useState<string | null>(null);
+	const [error, setError] = useState<string | null>(null);
+
+	const load = useCallback(async () => {
+		const result = await authClient.listAccounts();
+		if (result.error) {
+			setError(result.error.message ?? "Could not load sign-in methods.");
+			setAccounts([]);
+			return;
+		}
+		setAccounts(
+			(result.data ?? []).map((account) => ({
+				id: account.id,
+				providerId: account.providerId,
+			})),
+		);
+	}, []);
+
+	useEffect(() => {
+		void load();
+	}, [load]);
+
+	async function link(provider: OAuthProviderId) {
+		setError(null);
+		setPending(provider);
+		try {
+			const result = await authClient.linkSocial({
+				provider,
+				callbackURL: "/app/settings",
+			});
+			if (result.error) {
+				setError(result.error.message ?? "Could not link that provider.");
+			}
+		} catch {
+			setError("Could not start linking that provider.");
+		} finally {
+			setPending(null);
+		}
+	}
+
+	async function unlink(accountId: string) {
+		setError(null);
+		setPending(accountId);
+		try {
+			const result = await authClient.unlinkAccount({ accountId });
+			if (result.error) {
+				setError(result.error.message ?? "Could not unlink that account.");
+				return;
+			}
+			await load();
+		} catch {
+			setError("Could not unlink that account.");
+		} finally {
+			setPending(null);
+		}
+	}
+
+	const linked = new Set((accounts ?? []).map((account) => account.providerId));
+	const available = OAUTH_PROVIDERS.filter(
+		(provider) => !linked.has(provider.id),
+	);
+
+	return (
+		<>
+			<div className="mt-4 space-y-2">
+				{accounts === null && (
+					<p className="text-xs">Loading sign-in methods…</p>
+				)}
+				{accounts?.map((account) => {
+					const provider = OAUTH_PROVIDERS.find(
+						(entry) => entry.id === account.providerId,
+					);
+					const Icon = provider?.Icon ?? KeyIcon;
+					const label =
+						account.providerId === "credential"
+							? "Email and password"
+							: (provider?.label.replace("Continue with ", "") ??
+								account.providerId);
+					return (
+						<div
+							key={account.id}
+							className="flex items-center gap-3 rounded-lg border border-line px-3 py-2"
+						>
+							<span className="grid size-7 shrink-0 place-items-center rounded-md bg-raised">
+								<Icon size={14} />
+							</span>
+							<span className="min-w-0 flex-1 truncate text-sm font-medium">
+								{label}
+							</span>
+							<Badge tone="secure">linked</Badge>
+							<button
+								type="button"
+								onClick={() => void unlink(account.id)}
+								disabled={pending !== null}
+								className="text-xs font-medium hover:text-danger disabled:opacity-45"
+							>
+								Remove
+							</button>
+						</div>
+					);
+				})}
+			</div>
+			{available.length > 0 && (
+				<div className="mt-3 space-y-2">
+					{available.map(({ id, label }) => (
+						<Button
+							key={id}
+							type="button"
+							variant="secondary"
+							size="sm"
+							className="w-full"
+							disabled={pending !== null}
+							onClick={() => void link(id)}
+						>
+							{pending === id
+								? "Redirecting…"
+								: `Connect ${label.replace("Continue with ", "")}`}
+						</Button>
+					))}
+				</div>
+			)}
+			{error && (
+				<p className="mt-3 rounded-md border border-danger bg-surface px-3 py-2 text-xs">
+					{error}
+				</p>
+			)}
+			<p className="mt-3 text-xs leading-relaxed">
+				Remove a method to stop using it to sign in. At least one method stays
+				linked.
+			</p>
+		</>
 	);
 }
 

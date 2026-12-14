@@ -3,13 +3,13 @@ import { authClient } from "../lib/auth-client";
 import { AgentsIcon, GitHubIcon, GoogleIcon } from "./icons";
 import { Button } from "./ui";
 
-const PROVIDERS = [
+export const OAUTH_PROVIDERS = [
 	{ id: "google", label: "Continue with Google", Icon: GoogleIcon },
 	{ id: "github", label: "Continue with GitHub", Icon: GitHubIcon },
 	{ id: "agentid", label: "Continue with AgentID", Icon: AgentsIcon },
 ] as const;
 
-type ProviderId = (typeof PROVIDERS)[number]["id"];
+export type OAuthProviderId = (typeof OAUTH_PROVIDERS)[number]["id"];
 
 export function OAuthButtons({
 	callbackURL,
@@ -20,9 +20,9 @@ export function OAuthButtons({
 	disabled?: boolean;
 	onError: (message: string | null) => void;
 }) {
-	const [pending, setPending] = useState<ProviderId | null>(null);
+	const [pending, setPending] = useState<OAuthProviderId | null>(null);
 
-	async function continueWith(provider: ProviderId, label: string) {
+	async function continueWith(provider: OAuthProviderId, label: string) {
 		onError(null);
 		setPending(provider);
 		try {
@@ -39,7 +39,7 @@ export function OAuthButtons({
 
 	return (
 		<div className="space-y-2">
-			{PROVIDERS.map(({ id, label, Icon }) => (
+			{OAUTH_PROVIDERS.map(({ id, label, Icon }) => (
 				<Button
 					key={id}
 					type="button"
