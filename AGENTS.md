@@ -16,7 +16,11 @@ pnpm exec biome check --write src
 pnpm exec tsc --noEmit
 ```
 
-Do not run `pnpm build` unless explicitly instructed. Shipping small commits is more important than local production builds.
+## Heavy operations
+
+- Do not run `pnpm build` unless explicitly instructed. Shipping small commits is more important than local production builds.
+- Do not run Playwright tests (`pnpm exec playwright test`) or any other heavy end-to-end/browser suites unless explicitly instructed. They consume significant CPU/RAM and require the user to make room first.
+- When you finish a test or preview session, stop every background dev server, browser, and container you started.
 
 ## Project conventions
 
