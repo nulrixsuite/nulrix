@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { and, asc, desc, eq } from "drizzle-orm";
@@ -29,6 +28,7 @@ import {
 	type WorkspacePrefs,
 	type WorkspaceSnapshot,
 } from "../lib/data";
+import { createAgent } from "./agents";
 import { createApiKey, revokeApiKey } from "./api-keys";
 import { recordAudit } from "./audit";
 import { getAuth } from "./auth";
@@ -111,14 +111,6 @@ function requireScopes(
 		throw new Error("Grant at least one scope.");
 	}
 	return [...new Set(scopes)];
-}
-
-function requireNpub(value: unknown): string {
-	const npub = requireText(value, "Agent npub", 200);
-	if (!npub.startsWith("npub1")) {
-		throw new Error("Agent npub must start with npub1.");
-	}
-	return npub;
 }
 
 function requireBool(value: unknown, field: string): boolean {
@@ -577,28 +569,12 @@ export const createAgentFn = createServerFn({ method: "POST" })
 	)
 	.handler(async ({ data }): Promise<Agent> => {
 		const user = await requireUser();
-		const row = {
-			id: `agent-${randomUUID().slice(0, 8)}`,
+		const row = await createAgent({
 			userId: user.id,
-			name: requireText(data.name, "Agent name", 80),
-			npub: requireNpub(data.npub),
-			description: optionalText(data.description, "Description", 500),
-			status: "active",
-			scopes: JSON.stringify(requireScopes(data.scopes)),
-			lastSeenAt: null,
-			createdAt: new Date(),
-			updatedAt: new Date(),
-		};
-		await db.insert(agent).values(row);
-		await recordAudit({
-			userId: user.id,
-			action: "agent.created",
-			target: row.id,
-		});
-		await recordEvent({
-			userId: user.id,
-			type: "agent.created",
-			target: row.id,
+			name: data.name,
+			npub: data.npub,
+			description: data.description,
+			scopes: data.scopes,
 		});
 		return toAgent(row);
 	});

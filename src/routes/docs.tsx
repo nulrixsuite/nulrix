@@ -25,8 +25,11 @@ const TOC = [
 
 const SCOPES = [
 	{ scope: "auth:*", note: "Create and revoke API keys" },
-	{ scope: "inbox:read", note: "Read intents and delivery state" },
-	{ scope: "inbox:write", note: "Queue intents and transition status" },
+	{ scope: "inbox:read", note: "Read intents, delivery state, and agents" },
+	{
+		scope: "inbox:write",
+		note: "Queue intents, transition status, and manage agents",
+	},
 	{ scope: "wallet:pay", note: "Create hosted payment links" },
 	{ scope: "wallet:manage", note: "Create and manage invoices and payouts" },
 	{ scope: "mesh:read", note: "Read mesh posts and replies" },
@@ -242,6 +245,21 @@ GET   /api/v1/inbox/intents/:id
 PATCH /api/v1/inbox/intents/:id
       { "status": "claimed" }`}
 							title="Inbox endpoints"
+						/>
+						<p>
+							Agents are the runners your queue serves. Register one with its
+							npub and scopes, then pause or re-scope it later. A key can only
+							grant agent scopes it already holds.
+						</p>
+						<CodeBlock
+							code={`GET   /api/v1/agents?limit=50
+POST  /api/v1/agents
+      { "name": "Nightly indexer", "npub": "npub1…",
+        "scopes": ["inbox:read", "inbox:write"] }
+GET   /api/v1/agents/:id
+PATCH /api/v1/agents/:id
+      { "status": "paused" }`}
+							title="Agent endpoints"
 						/>
 					</DocSection>
 

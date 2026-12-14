@@ -25,10 +25,12 @@ import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppUpgradeRouteImport } from './routes/app.upgrade'
 import { Route as AppWalletRouteImport } from './routes/app.wallet'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiV1AgentsRouteImport } from './routes/api/v1/agents'
 import { Route as ApiV1KeysRouteImport } from './routes/api/v1/keys'
 import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
 import { Route as ApiV1SubscriptionsRouteImport } from './routes/api/v1/subscriptions'
 import { Route as ApiWebhooksNowpaymentsRouteImport } from './routes/api/webhooks/nowpayments'
+import { Route as ApiV1AgentsIdRouteImport } from './routes/api/v1/agents/$id'
 import { Route as ApiV1InboxIntentsRouteImport } from './routes/api/v1/inbox/intents'
 import { Route as ApiV1KeysIdRouteImport } from './routes/api/v1/keys/$id'
 import { Route as ApiV1MeshPostsRouteImport } from './routes/api/v1/mesh/posts'
@@ -121,6 +123,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1AgentsRoute = ApiV1AgentsRouteImport.update({
+  id: '/api/v1/agents',
+  path: '/api/v1/agents',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1KeysRoute = ApiV1KeysRouteImport.update({
   id: '/api/v1/keys',
   path: '/api/v1/keys',
@@ -140,6 +147,11 @@ const ApiWebhooksNowpaymentsRoute = ApiWebhooksNowpaymentsRouteImport.update({
   id: '/api/webhooks/nowpayments',
   path: '/api/webhooks/nowpayments',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1AgentsIdRoute = ApiV1AgentsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiV1AgentsRoute,
 } as any)
 const ApiV1InboxIntentsRoute = ApiV1InboxIntentsRouteImport.update({
   id: '/api/v1/inbox/intents',
@@ -215,10 +227,12 @@ export interface FileRoutesByFullPath {
   '/app/wallet': typeof AppWalletRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/agents': typeof ApiV1AgentsRouteWithChildren
   '/api/v1/keys': typeof ApiV1KeysRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/subscriptions': typeof ApiV1SubscriptionsRouteWithChildren
   '/api/webhooks/nowpayments': typeof ApiWebhooksNowpaymentsRoute
+  '/api/v1/agents/$id': typeof ApiV1AgentsIdRoute
   '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
   '/api/v1/keys/$id': typeof ApiV1KeysIdRoute
   '/api/v1/mesh/posts': typeof ApiV1MeshPostsRouteWithChildren
@@ -247,10 +261,12 @@ export interface FileRoutesByTo {
   '/app/wallet': typeof AppWalletRoute
   '/app': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/agents': typeof ApiV1AgentsRouteWithChildren
   '/api/v1/keys': typeof ApiV1KeysRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/subscriptions': typeof ApiV1SubscriptionsRouteWithChildren
   '/api/webhooks/nowpayments': typeof ApiWebhooksNowpaymentsRoute
+  '/api/v1/agents/$id': typeof ApiV1AgentsIdRoute
   '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
   '/api/v1/keys/$id': typeof ApiV1KeysIdRoute
   '/api/v1/mesh/posts': typeof ApiV1MeshPostsRouteWithChildren
@@ -281,10 +297,12 @@ export interface FileRoutesById {
   '/app/wallet': typeof AppWalletRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/v1/agents': typeof ApiV1AgentsRouteWithChildren
   '/api/v1/keys': typeof ApiV1KeysRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/subscriptions': typeof ApiV1SubscriptionsRouteWithChildren
   '/api/webhooks/nowpayments': typeof ApiWebhooksNowpaymentsRoute
+  '/api/v1/agents/$id': typeof ApiV1AgentsIdRoute
   '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
   '/api/v1/keys/$id': typeof ApiV1KeysIdRoute
   '/api/v1/mesh/posts': typeof ApiV1MeshPostsRouteWithChildren
@@ -316,10 +334,12 @@ export interface FileRouteTypes {
     | '/app/wallet'
     | '/app/'
     | '/api/auth/$'
+    | '/api/v1/agents'
     | '/api/v1/keys'
     | '/api/v1/me'
     | '/api/v1/subscriptions'
     | '/api/webhooks/nowpayments'
+    | '/api/v1/agents/$id'
     | '/api/v1/inbox/intents'
     | '/api/v1/keys/$id'
     | '/api/v1/mesh/posts'
@@ -348,10 +368,12 @@ export interface FileRouteTypes {
     | '/app/wallet'
     | '/app'
     | '/api/auth/$'
+    | '/api/v1/agents'
     | '/api/v1/keys'
     | '/api/v1/me'
     | '/api/v1/subscriptions'
     | '/api/webhooks/nowpayments'
+    | '/api/v1/agents/$id'
     | '/api/v1/inbox/intents'
     | '/api/v1/keys/$id'
     | '/api/v1/mesh/posts'
@@ -381,10 +403,12 @@ export interface FileRouteTypes {
     | '/app/wallet'
     | '/app/'
     | '/api/auth/$'
+    | '/api/v1/agents'
     | '/api/v1/keys'
     | '/api/v1/me'
     | '/api/v1/subscriptions'
     | '/api/webhooks/nowpayments'
+    | '/api/v1/agents/$id'
     | '/api/v1/inbox/intents'
     | '/api/v1/keys/$id'
     | '/api/v1/mesh/posts'
@@ -407,6 +431,7 @@ export interface RootRouteChildren {
   ApiEventsRoute: typeof ApiEventsRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiV1AgentsRoute: typeof ApiV1AgentsRouteWithChildren
   ApiV1KeysRoute: typeof ApiV1KeysRouteWithChildren
   ApiV1MeRoute: typeof ApiV1MeRoute
   ApiV1SubscriptionsRoute: typeof ApiV1SubscriptionsRouteWithChildren
@@ -531,6 +556,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/agents': {
+      id: '/api/v1/agents'
+      path: '/api/v1/agents'
+      fullPath: '/api/v1/agents'
+      preLoaderRoute: typeof ApiV1AgentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/keys': {
       id: '/api/v1/keys'
       path: '/api/v1/keys'
@@ -558,6 +590,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/webhooks/nowpayments'
       preLoaderRoute: typeof ApiWebhooksNowpaymentsRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/agents/$id': {
+      id: '/api/v1/agents/$id'
+      path: '/$id'
+      fullPath: '/api/v1/agents/$id'
+      preLoaderRoute: typeof ApiV1AgentsIdRouteImport
+      parentRoute: typeof ApiV1AgentsRoute
     }
     '/api/v1/inbox/intents': {
       id: '/api/v1/inbox/intents'
@@ -663,6 +702,18 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface ApiV1AgentsRouteChildren {
+  ApiV1AgentsIdRoute: typeof ApiV1AgentsIdRoute
+}
+
+const ApiV1AgentsRouteChildren: ApiV1AgentsRouteChildren = {
+  ApiV1AgentsIdRoute: ApiV1AgentsIdRoute,
+}
+
+const ApiV1AgentsRouteWithChildren = ApiV1AgentsRoute._addFileChildren(
+  ApiV1AgentsRouteChildren,
+)
+
 interface ApiV1KeysRouteChildren {
   ApiV1KeysIdRoute: typeof ApiV1KeysIdRoute
 }
@@ -753,6 +804,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiEventsRoute: ApiEventsRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiV1AgentsRoute: ApiV1AgentsRouteWithChildren,
   ApiV1KeysRoute: ApiV1KeysRouteWithChildren,
   ApiV1MeRoute: ApiV1MeRoute,
   ApiV1SubscriptionsRoute: ApiV1SubscriptionsRouteWithChildren,
