@@ -470,11 +470,9 @@ export const createIntentFn = createServerFn({ method: "POST" })
 		}).then(toInboxItem);
 	});
 
-async function nextInvoiceId(userId: string) {
-	const rows = await db
-		.select({ id: invoice.id })
-		.from(invoice)
-		.where(eq(invoice.userId, userId));
+// Invoice ids are the global primary key, so numbering cannot be per-user.
+async function nextInvoiceId() {
+	const rows = await db.select({ id: invoice.id }).from(invoice);
 	const highest = rows.reduce((max, row) => {
 		const match = /^NRX-(\d+)$/.exec(row.id);
 		return match ? Math.max(max, Number(match[1])) : max;
@@ -495,7 +493,7 @@ export const createInvoiceFn = createServerFn({ method: "POST" })
 	.validator((data: { customer: string; amount: number; memo: string }) => data)
 	.handler(async ({ data }): Promise<Invoice> => {
 		const user = await requireUser();
-		const id = await nextInvoiceId(user.id);
+		const id = await nextInvoiceId();
 		const amount = requireAmount(data.amount);
 		const row = {
 			id,
