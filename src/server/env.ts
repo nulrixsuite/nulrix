@@ -15,6 +15,16 @@ export const env = {
 		process.env.TURSO_DATABASE_TOKEN ?? process.env.DATABASE_AUTH_TOKEN,
 	nowPaymentsApi: process.env.NOWPAYMENTS_API ?? "",
 	nowPaymentsIpn: process.env.NOWPAYMENTS_IPN ?? "",
+	googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
+	googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+	googleRedirectUri: process.env.GOOGLE_REDIRECT_URI ?? "",
+	githubClientId: process.env.GITHUB_CLIENT_ID ?? "",
+	githubClientSecret: process.env.GITHUB_CLIENT_SECRET ?? "",
+	githubRedirectUri: process.env.GITHUB_REDIRECT_URI ?? "",
+	agentIdClientId:
+		process.env.AGENTID_CLIENT ?? process.env.AGENTID_CLIENT_ID ?? "",
+	agentIdClientSecret:
+		process.env.AGENTID_SECRET ?? process.env.AGENTID_CLIENT_SECRET ?? "",
 	isProduction: process.env.NODE_ENV === "production",
 };
 
