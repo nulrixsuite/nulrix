@@ -7,6 +7,7 @@ import {
 } from "../lib/data";
 import { db } from "./db";
 import { recordEvent } from "./events";
+import { publishEncryptedIntent } from "./nostr/inbox";
 import { intent } from "./schema";
 
 const TRANSITIONS: Record<DeliveryStatus, DeliveryStatus[]> = {
@@ -71,6 +72,7 @@ export type IntentRecord = {
 	payload: string;
 	status: string;
 	lease: string;
+	nostrEventId: string | null;
 	createdAt: Date;
 	updatedAt: Date;
 };
@@ -88,6 +90,8 @@ export function serializeIntent(row: IntentRecord) {
 		status: row.status,
 		lease: row.lease,
 		payload: row.payload,
+		nostr_event_id: row.nostrEventId,
+		transport: row.nostrEventId ? "nostr-nip17" : "local",
 		created_at: row.createdAt.toISOString(),
 	};
 }
@@ -101,21 +105,40 @@ export async function queueIntent(input: {
 	payload: string;
 }): Promise<IntentRecord> {
 	const payload = input.payload.trim();
+	const subject = input.subject.trim() || "Untitled intent";
+	const recipientNpub = input.to.trim();
+	const preview = payload.slice(0, 96) || "An intent queued from the console.";
+	const size = `${Math.max(1, new TextEncoder().encode(payload).length)} B`;
+	const kind = "intent";
+	const giftWrap = await publishEncryptedIntent({
+		userId: input.userId,
+		to: recipientNpub,
+		envelope: {
+			v: 1,
+			subject,
+			kind,
+			payload: payload || "{}",
+			preview,
+			size,
+		},
+	});
+	const now = new Date();
 	const row: IntentRecord = {
 		id: `intent-${randomUUID().slice(0, 8)}`,
 		userId: input.userId,
-		subject: input.subject.trim() || "Untitled intent",
+		subject,
 		senderName: input.senderName,
 		senderNpub: input.senderNpub,
-		recipientNpub: input.to.trim(),
-		preview: payload.slice(0, 96) || "An intent queued from the console.",
-		kind: "intent",
-		size: `${Math.max(1, new TextEncoder().encode(payload).length)} B`,
+		recipientNpub,
+		preview,
+		kind,
+		size,
 		payload: payload || "{}",
 		status: "received",
 		lease: leaseFor("received"),
-		createdAt: new Date(),
-		updatedAt: new Date(),
+		nostrEventId: giftWrap?.id ?? null,
+		createdAt: now,
+		updatedAt: now,
 	};
 	await db.insert(intent).values(row);
 	await recordEvent({
