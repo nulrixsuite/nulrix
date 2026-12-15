@@ -6,6 +6,7 @@ export type PlanLimits = {
 	seats: number;
 	auditRetentionDays: number;
 	auditExport: boolean;
+	transactionFeeBps: number;
 };
 
 export type PlanDefinition = {
@@ -35,11 +36,13 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
 			seats: 1,
 			auditRetentionDays: 7,
 			auditExport: false,
+			transactionFeeBps: 300,
 		},
 		features: [
 			"Up to 3 apps in the registry",
 			"120 API requests / minute per key",
 			"7-day audit history",
+			"3% fee on routed agent transactions",
 			"Scoped API keys and instant revocation",
 			"Community support",
 		],
@@ -58,11 +61,13 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
 			seats: 1,
 			auditRetentionDays: 30,
 			auditExport: true,
+			transactionFeeBps: 150,
 		},
 		features: [
 			"Up to 25 apps in the registry",
 			"600 API requests / minute per key",
 			"30-day audit history with CSV export",
+			"1.5% fee on routed agent transactions",
 			"Priority email support",
 			"Everything in Free",
 		],
@@ -81,11 +86,13 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
 			seats: 10,
 			auditRetentionDays: 90,
 			auditExport: true,
+			transactionFeeBps: 75,
 		},
 		features: [
 			"Up to 100 apps in the registry",
 			"3,000 API requests / minute per key",
 			"90-day audit history with CSV export",
+			"0.75% fee on routed agent transactions",
 			"Team billing covering up to 10 seats",
 			"Priority support",
 			"Everything in Developer",
@@ -110,4 +117,29 @@ export function planPriceLabel(plan: PlanDefinition): string {
 		? dollars.toFixed(0)
 		: dollars.toFixed(2);
 	return `$${formatted}`;
+}
+
+export type RailFeeSplit = {
+	feeCents: number;
+	netCents: number;
+};
+
+export function feePercentLabel(feeBps: number): string {
+	const safe = Math.max(0, Math.round(feeBps));
+	if (safe % 100 === 0) return `${safe / 100}%`;
+	return `${(safe / 100).toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}%`;
+}
+
+export function splitRailAmount(
+	amountCents: number,
+	feeBps: number,
+): RailFeeSplit {
+	if (!Number.isInteger(amountCents) || amountCents <= 0) {
+		throw new RangeError("amountCents must be a positive integer.");
+	}
+	const safeBps = Math.min(10_000, Math.max(0, Math.round(feeBps)));
+	if (safeBps === 0) return { feeCents: 0, netCents: amountCents };
+	const raw = Math.round((amountCents * safeBps) / 10_000);
+	const feeCents = Math.max(1, Math.min(amountCents, raw));
+	return { feeCents, netCents: amountCents - feeCents };
 }
