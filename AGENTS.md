@@ -23,6 +23,11 @@ pnpm exec tsc --noEmit
 - Do not run Playwright tests (`pnpm exec playwright test`) or any other heavy end-to-end/browser suites unless explicitly instructed. They consume significant CPU/RAM and require the user to make room first.
 - When you finish a test or preview session, stop every background dev server, browser, and container you started.
 
+## Kylrix integration
+
+- Use the Kylrix MCP server (`mcp__kylrix__*`) instead of the `kylrix` CLI for workspace operations such as ideas, goals, notes, and tracking Nulrix progress. The CLI remains only where a repo script explicitly invokes it (for example `scripts/env-run.mjs`).
+- Keep the `Nulrix Technical Specification` idea in the `nulrix` Kylrix workspace up to date through MCP when shipped status or architecture changes.
+
 ## Project conventions
 
 - Use pnpm only. Never run npm or yarn.
