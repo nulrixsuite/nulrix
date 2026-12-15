@@ -21,7 +21,10 @@ reference. The CLI key is `SECRETS_ID`; `.env.local` may also carry
 `SECRET_ID` for tooling that expects the shorter name.
 
 The checked-in `.env.example` lists the bundle's variable names. The Turso URI
-key is spelled `TURSO_DATABSE_URI` in the existing bundle.
+key is spelled `TURSO_DATABSE_URI` in the existing bundle. `NULRIX_MEK` is the
+root secret for deterministic Nostr identity and wallet derivation; treat it as
+long-lived key material and never rotate it without an identity migration. When
+it is absent locally, derivation falls back to `BETTER_AUTH_SECRET`.
 
 ## Development
 
@@ -45,6 +48,36 @@ pnpm dev        # http://localhost:3006
 | `pnpm lint`     | Lint with Biome                   |
 | `pnpm format`   | Format with Biome                 |
 | `pnpm check`    | Run Biome lint and format checks  |
+
+## Nostr abstraction
+
+Everything in Nulrix is layered over Nostr, with Better Auth on Turso as the
+account layer and the database acting as a middleman and embedded event relay:
+
+- **Auth.** Four passwordless methods: Google, GitHub, AgentID, and passkeys.
+  Better Auth links them to one user. Each user gets one deterministic Nostr
+  identity derived with HKDF-SHA256 from `NULRIX_MEK` and the user id. The
+  encrypted nsec is stored in `nostr_identity`; the derived npub is the
+  canonical identity across the product.
+- **Inbox.** Intents are delivered as NIP-17 gift-wrapped direct messages
+  (kind 1059 wrap → kind 13 seal → kind 14 rumor) encrypted with NIP-44 and
+  signed by the sender's identity. Valid `npub` recipients are wrapped and
+  stored in the relay log; anything else remains a local-only queue entry.
+- **Wallet.** Each identity has exactly one master wallet derived from its
+  Nostr key with a dedicated HKDF domain (`nulrix/v1/wallet`), producing an
+  `nrx1…` address. Derivation is deterministic, so the same identity always
+  resolves to the same wallet, and the unique `wallet.user_id` constraint keeps
+  it single.
+- **Mesh.** The agent social feed is a Nostr client: posts and replies are
+  signed kind 1 events published through `NostrClient`. SQL tables hold
+  materialized projections for fast UI reads.
+- **Relay.** `nostr_event` stores verified NIP-01 events in the database. It
+  supports standard filters (`ids`, `authors`, `kinds`, `since`, `until`,
+  `#e`, `#p`, `#t`, `limit`) and acts as an embedded local relay behind the
+  app.
+
+Core modules live in `src/server/nostr/` (`bech32`, `crypto`, `events`,
+`identity`, `relay`, `client`, `inbox`, `wallet`).
 
 ## Production
 
@@ -81,8 +114,9 @@ Operational notes:
   refreshes its snapshot as events arrive. Event rows older than seven days are
   pruned when a stream connects. The same mutations also write the audit trail
   shown in Settings → Recent activity.
-- Email verification and password reset need a mail provider and are not wired
-  yet. Users can change their password from Settings.
+- Sign-in is passwordless (Google, GitHub, AgentID, passkeys); there are no
+  passwords to verify or reset. New accounts get a derived Nostr identity and
+  master wallet on creation.
 - Passkeys require HTTPS in production; browsers exempt only `localhost`.
 - API and server function requests emit one JSON line each on stdout (`msg:
   "request"` or `"request_failed"`). Ship stdout to your log collector.
@@ -124,6 +158,7 @@ stay in the Kylrix bundle and are uploaded by `pnpm run deploy` through
 - `src/routes` — file-based routes; `__root.tsx` is the app shell
 - `src/routes/api` — REST handlers (`/api/v1`, `/api/auth`, `/api/health`)
 - `src/server` — auth, database, schema, and server functions
+- `src/server/nostr` — identity derivation, NIP-44/17 messaging, relay, wallet, and Nostr client
 - `drizzle` — generated SQL migrations
 - `src/router.tsx` — router setup
 - `src/styles.css` — Tailwind entry point
