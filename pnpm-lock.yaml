@@ -261,6 +261,18 @@ importers:
         specifier: ^8.0.0
         version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)
 
+  packages/cli:
+    dependencies:
+      '@nulrix/core':
+        specifier: workspace:*
+        version: link:../core
+      '@nulrix/registry':
+        specifier: workspace:*
+        version: link:../registry
+      '@nulrix/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+
   packages/core:
     dependencies:
       '@noble/ciphers':
@@ -278,6 +290,15 @@ importers:
       '@nulrix/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/sdk:
+    dependencies:
+      '@nulrix/core':
+        specifier: workspace:*
+        version: link:../core
+      '@nulrix/registry':
+        specifier: workspace:*
+        version: link:../registry
 
 packages:
 

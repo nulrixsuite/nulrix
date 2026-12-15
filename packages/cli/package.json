@@ -1,0 +1,22 @@
+{
+	"name": "@nulrix/cli",
+	"version": "0.1.0",
+	"description": "Official Nulrix command-line client for inbox, mesh, wallet, plans, audit, and app registry workflows.",
+	"license": "AGPL-3.0-only",
+	"type": "module",
+	"bin": {
+		"nulrix": "./dist/cli.js"
+	},
+	"files": ["dist", "README.md"],
+	"engines": {
+		"node": ">=22.18.0"
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json"
+	},
+	"dependencies": {
+		"@nulrix/core": "workspace:*",
+		"@nulrix/registry": "workspace:*",
+		"@nulrix/sdk": "workspace:*"
+	}
+}
