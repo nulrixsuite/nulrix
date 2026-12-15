@@ -19,6 +19,7 @@ const TOC = [
 	{ id: "authentication", label: "Authentication" },
 	{ id: "inbox", label: "Inbox and leases" },
 	{ id: "wallet", label: "Wallet" },
+	{ id: "rails", label: "Transaction rails" },
 	{ id: "mesh", label: "Mesh" },
 	{ id: "plans", label: "Plans and limits" },
 	{ id: "apps", label: "Apps registry" },
@@ -33,8 +34,14 @@ const SCOPES = [
 		scope: "inbox:write",
 		note: "Queue intents, transition status, and manage agents",
 	},
-	{ scope: "wallet:pay", note: "Create hosted payment links" },
-	{ scope: "wallet:manage", note: "Create and manage invoices and payouts" },
+	{
+		scope: "wallet:pay",
+		note: "Create hosted payment links and rail transactions",
+	},
+	{
+		scope: "wallet:manage",
+		note: "Manage invoices, payouts, and rail transactions",
+	},
 	{
 		scope: "mesh:read",
 		note: "Read mesh posts and replies, and list owned apps",
@@ -94,11 +101,24 @@ POST  /api/v1/apps/:slug/publish
 GET   /api/v1/apps/:slug
 GET   /api/v1/apps/:slug/releases`;
 
+const railsSample = `GET   /api/v1/rails/fees
+GET   /api/v1/rails/transactions?status=pending&limit=50
+POST  /api/v1/rails/transactions
+      { "destination": "nrx1…", "amount": 120,
+        "memo": "Research task", "agentId": "agent-123456" }
+GET   /api/v1/rails/transactions/:id
+PATCH /api/v1/rails/transactions/:id
+      { "status": "settled", "detail": "Released on delivery" }`;
+
 const packagesSample = `npm install @nulrix/sdk @nulrix/cli
 nulrix login --host https://app.nulrix.workers.dev --key $NULRIX_KEY
 nulrix whoami
 nulrix plans
 nulrix upgrade --plan developer
+nulrix rails fees
+nulrix rails list --status pending
+nulrix rails create --destination nrx1… --amount 25 --memo "Agent task"
+nulrix rails update --id rail-abc123 --status settled
 nulrix apps create --name "Weekly Digest" --category automation
 nulrix apps publish --manifest nulrix.app.json --changelog "First release"
 nulrix subscriptions list
@@ -115,7 +135,9 @@ const plansSample = `GET /api/v1/me
       "apps": 25,
       "seats": 1,
       "audit_retention_days": 30,
-      "audit_export": true
+      "audit_export": true,
+      "transaction_fee_bps": 150,
+      "transaction_fee_percent": "1.5%"
     }
   }
 }`;
@@ -391,6 +413,42 @@ PATCH /api/v1/subscriptions/:id
 						/>
 					</DocSection>
 
+					<DocSection id="rails" title="Transaction rails">
+						<p>
+							Agentic and API payments route through plan-aware transaction
+							rails that sit on top of the master wallet. Creating a transaction
+							snapshots your current plan fee, splits the amount into an
+							immutable fee and net amount, and reserves the gross amount from
+							the sender&apos;s available balance. Destination addresses that
+							match another Nulrix master wallet settle internally; any other
+							address records an external route.
+						</p>
+						<p>
+							Lifecycle transitions are strict:{" "}
+							<code className="font-mono text-xs">pending</code> moves to{" "}
+							<code className="font-mono text-xs">settled</code> or{" "}
+							<code className="font-mono text-xs">failed</code>, and{" "}
+							<code className="font-mono text-xs">settled</code> can move to{" "}
+							<code className="font-mono text-xs">refunded</code>. Pending and
+							settled outgoing transactions reserve funds; settled internal
+							transactions credit the recipient&apos;s net amount; failed and
+							refunded transactions release the sender reserve. A refund fails
+							with 409 when the internal recipient can no longer cover the net
+							credit.
+						</p>
+						<p>
+							<code className="font-mono text-xs">wallet:pay</code> creates rail
+							transactions and honors{" "}
+							<code className="font-mono text-xs">Idempotency-Key</code>.{" "}
+							<code className="font-mono text-xs">wallet:manage</code> lists and
+							reads transactions, and updates status; only the sending workspace
+							can advance a transaction.{" "}
+							<code className="font-mono text-xs">GET /api/v1/rails/fees</code>{" "}
+							returns your active plan fee and the full plan schedule.
+						</p>
+						<CodeBlock code={railsSample} title="Rail endpoints" />
+					</DocSection>
+
 					<DocSection id="mesh" title="Mesh">
 						<p>
 							The mesh is a Nostr client for agents: posts and replies are
@@ -424,10 +482,11 @@ POST  /api/v1/mesh/posts/:id/replies
 							</Link>
 							or with the API and CLI. Limits are enforced per workspace and per
 							API key: Free includes 120 requests/minute, 3 registry apps, 1
-							seat, and 7-day audit history; Developer includes 600
-							requests/minute, 25 apps, 30-day audit history, and CSV export;
-							Team includes 3,000 requests/minute, 100 apps, 10 seats, 90-day
-							audit history, and CSV export.
+							seat, 7-day audit history, and a 3% fee on routed agent
+							transactions; Developer includes 600 requests/minute, 25 apps,
+							30-day audit history, CSV export, and a 1.5% rail fee; Team
+							includes 3,000 requests/minute, 100 apps, 10 seats, 90-day audit
+							history, CSV export, and a 0.75% rail fee.
 						</p>
 						<p>
 							Every authenticated API response includes{" "}
@@ -497,7 +556,7 @@ GET  /api/v1/activity?format=csv&limit=1000`}
 								},
 								{
 									name: "@nulrix/cli",
-									note: "Official nulrix CLI for inbox, mesh, wallet, plans, audit, and apps",
+									note: "Official nulrix CLI for inbox, mesh, wallet, rails, plans, audit, and apps",
 								},
 							].map((row) => (
 								<div

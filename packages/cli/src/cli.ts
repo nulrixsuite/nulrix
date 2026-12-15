@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import {
 	ALL_SCOPES,
+	feePercentLabel,
 	getPlan,
 	isPlanId,
 	isScope,
@@ -11,7 +12,12 @@ import {
 	type Scope,
 } from "@nulrix/core";
 import { validateAppManifest } from "@nulrix/registry";
-import { NulrixApiError, NulrixClient, type RequestOptions } from "@nulrix/sdk";
+import {
+	NulrixApiError,
+	NulrixClient,
+	type RailStatus,
+	type RequestOptions,
+} from "@nulrix/sdk";
 import {
 	flagBool,
 	flagInt,
@@ -47,6 +53,13 @@ Usage:
 
   nulrix subscriptions list
   nulrix subscriptions cancel --id <subscription-id>
+
+  nulrix rails fees
+  nulrix rails list [--status <status>] [--limit <n>]
+  nulrix rails show --id <rail-id>
+  nulrix rails create --destination <address> --amount <usd>
+                      [--agent <agent-id>] [--memo <text>] [--reference <text>]
+  nulrix rails update --id <rail-id> --status <status> [--detail <text>]
 
   nulrix audit list [--limit <n>] [--csv]
 
@@ -180,7 +193,7 @@ function cmdPlans(args: ParsedArgs): void {
 		return;
 	}
 	table(
-		["plan", "price", "req/min", "apps", "audit", "seats"],
+		["plan", "price", "req/min", "apps", "audit", "seats", "rail fee"],
 		PLAN_IDS.map((id) => {
 			const plan = PLANS[id];
 			return [
@@ -190,6 +203,7 @@ function cmdPlans(args: ParsedArgs): void {
 				String(plan.limits.apps),
 				`${plan.limits.auditRetentionDays}d${plan.limits.auditExport ? " + CSV" : ""}`,
 				String(plan.limits.seats),
+				feePercentLabel(plan.limits.transactionFeeBps),
 			];
 		}),
 	);
@@ -395,6 +409,113 @@ async function cmdSubscriptions(args: ParsedArgs): Promise<void> {
 		return;
 	}
 	throw new CliError(`Unknown subscriptions action: ${action}`);
+}
+
+async function cmdRails(args: ParsedArgs): Promise<void> {
+	const action = args.positionals[1] ?? "list";
+	const client = clientFor(args);
+
+	if (action === "fees") {
+		const fees = await client.getRailFees();
+		if (flagBool(args.flags, "json")) return json(fees);
+		console.log(
+			`Current fee ${fees.fee_percent} (${fees.fee_bps} bps) on the ${fees.plan.name} plan.`,
+		);
+		table(
+			["plan", "fee bps", "fee"],
+			fees.schedule.map((entry) => [
+				entry.id,
+				String(entry.fee_bps),
+				entry.fee_percent,
+			]),
+		);
+		return;
+	}
+
+	if (action === "list") {
+		const rows = await client.listRailTransactions({
+			status: flagString(args.flags, "status"),
+			limit: flagInt(args.flags, "limit"),
+		});
+		if (flagBool(args.flags, "json")) return json(rows);
+		table(
+			["id", "direction", "status", "amount", "fee", "net", "destination"],
+			rows.map((row) => [
+				row.id,
+				row.direction,
+				row.status,
+				`$${row.amount}`,
+				`$${row.fee}`,
+				`$${row.net}`,
+				row.destination,
+			]),
+		);
+		return;
+	}
+
+	if (action === "show") {
+		const id = flagString(args.flags, "id");
+		if (!id) throw new CliError("--id is required.");
+		const row = await client.getRailTransaction(id);
+		if (flagBool(args.flags, "json")) return json(row);
+		console.log(`${row.id} · ${row.direction} · ${row.status}`);
+		console.log(`Amount      $${row.amount}`);
+		console.log(`Fee         $${row.fee} (${row.fee_percent})`);
+		console.log(`Net         $${row.net}`);
+		console.log(`Source      ${row.source_address}`);
+		console.log(`Destination ${row.destination}`);
+		if (row.memo) console.log(`Memo        ${row.memo}`);
+		if (row.reference) console.log(`Reference   ${row.reference}`);
+		if (row.agent_id) console.log(`Agent       ${row.agent_id}`);
+		if (row.detail) console.log(`Detail      ${row.detail}`);
+		return;
+	}
+
+	if (action === "create") {
+		const destination = flagString(args.flags, "destination");
+		const rawAmount = flagString(args.flags, "amount");
+		if (!destination) throw new CliError("--destination is required.");
+		if (!rawAmount) throw new CliError("--amount is required.");
+		const amount = Number(rawAmount);
+		if (!Number.isFinite(amount) || amount <= 0) {
+			throw new CliError("--amount must be a number greater than zero.");
+		}
+		const row = await client.createRailTransaction(
+			{
+				destination,
+				amount,
+				memo: flagString(args.flags, "memo"),
+				reference: flagString(args.flags, "reference"),
+				agentId: flagString(args.flags, "agent"),
+			},
+			requestOptions(args),
+		);
+		if (flagBool(args.flags, "json")) return json(row);
+		console.log(
+			`Routed ${row.id} · $${row.amount} · fee $${row.fee} (${row.fee_percent}) · status ${row.status}`,
+		);
+		return;
+	}
+
+	if (action === "update") {
+		const id = flagString(args.flags, "id");
+		const status = flagString(args.flags, "status");
+		if (!id || !status) throw new CliError("--id and --status are required.");
+		if (!["pending", "settled", "failed", "refunded"].includes(status)) {
+			throw new CliError(
+				"--status must be pending, settled, failed, or refunded.",
+			);
+		}
+		const row = await client.updateRailTransactionStatus(id, {
+			status: status as RailStatus,
+			detail: flagString(args.flags, "detail"),
+		});
+		if (flagBool(args.flags, "json")) return json(row);
+		console.log(`${row.id} → ${row.status}`);
+		return;
+	}
+
+	throw new CliError(`Unknown rails action: ${action}`);
 }
 
 async function cmdAudit(args: ParsedArgs): Promise<void> {
@@ -616,6 +737,9 @@ async function run(argv: string[]): Promise<void> {
 			return;
 		case "subscriptions":
 			await cmdSubscriptions(args);
+			return;
+		case "rails":
+			await cmdRails(args);
 			return;
 		case "audit":
 			await cmdAudit(args);

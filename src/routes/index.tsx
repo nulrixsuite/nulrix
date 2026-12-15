@@ -96,7 +96,7 @@ const modules: Module[] = [
 		points: [
 			"Invoices with customer, amount, memo, and status",
 			"Payout requests with destination and review state",
-			"Amounts stored in cents with currency",
+			"Agent transaction rails with plan-based fees and settlement",
 		],
 		icon: WalletIcon,
 		accent: "text-secure",

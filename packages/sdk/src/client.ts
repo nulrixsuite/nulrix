@@ -97,6 +97,8 @@ export type MeResponse = {
 			seats: number;
 			audit_retention_days: number;
 			audit_export: boolean;
+			transaction_fee_bps: number;
+			transaction_fee_percent: string;
 		};
 	};
 	key: { id: string; name: string; scopes: Scope[] };
@@ -184,6 +186,44 @@ export type PayoutRecord = {
 	destination: string;
 	status: string;
 	created_at: string | null;
+};
+
+export type RailStatus = "pending" | "settled" | "failed" | "refunded";
+
+export type RailTransactionRecord = {
+	id: string;
+	direction: "incoming" | "outgoing";
+	source_address: string;
+	destination: string;
+	agent_id: string | null;
+	memo: string;
+	reference: string;
+	amount: number;
+	fee: number;
+	net: number;
+	fee_bps: number;
+	fee_percent: string;
+	currency: string;
+	status: RailStatus;
+	detail: string;
+	internal: boolean;
+	created_at: string | null;
+	updated_at: string | null;
+	settled_at: string | null;
+};
+
+export type RailFeeScheduleEntry = {
+	id: string;
+	name: string;
+	fee_bps: number;
+	fee_percent: string;
+};
+
+export type RailFeesResponse = {
+	plan: { id: string; name: string };
+	fee_bps: number;
+	fee_percent: string;
+	schedule: RailFeeScheduleEntry[];
 };
 
 export type SubscriptionRecord = {
@@ -516,6 +556,55 @@ export class NulrixClient {
 		return this.request(
 			"GET",
 			`/api/v1/wallet/payouts/${encodeURIComponent(id)}`,
+		);
+	}
+
+	getRailFees(): Promise<RailFeesResponse> {
+		return this.request("GET", "/api/v1/rails/fees");
+	}
+
+	async listRailTransactions(
+		params: PaginationParams & { status?: string } = {},
+	): Promise<RailTransactionRecord[]> {
+		const result = await this.request<{ items: RailTransactionRecord[] }>(
+			"GET",
+			"/api/v1/rails/transactions",
+			{ query: { ...params } },
+		);
+		return result.items;
+	}
+
+	getRailTransaction(id: string): Promise<RailTransactionRecord> {
+		return this.request(
+			"GET",
+			`/api/v1/rails/transactions/${encodeURIComponent(id)}`,
+		);
+	}
+
+	createRailTransaction(
+		input: {
+			destination: string;
+			amount: number;
+			memo?: string;
+			reference?: string;
+			agentId?: string;
+		},
+		options?: RequestOptions,
+	): Promise<RailTransactionRecord> {
+		return this.request("POST", "/api/v1/rails/transactions", {
+			body: input,
+			options,
+		});
+	}
+
+	updateRailTransactionStatus(
+		id: string,
+		input: { status: RailStatus; detail?: string },
+	): Promise<RailTransactionRecord> {
+		return this.request(
+			"PATCH",
+			`/api/v1/rails/transactions/${encodeURIComponent(id)}`,
+			{ body: input },
 		);
 	}
 

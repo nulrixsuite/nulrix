@@ -1231,7 +1231,7 @@ function PayoutPanel({
 				<div className="rounded-lg border border-line bg-surface p-3 text-xs">
 					<div className="flex items-center justify-between">
 						<span>Deducted from</span>
-						<span className="font-semibold">settled invoice net</span>
+						<span className="font-semibold">invoice + rail balance</span>
 					</div>
 					<div className="mt-1.5 flex items-center justify-between">
 						<span>Settlement</span>

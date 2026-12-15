@@ -16,7 +16,13 @@ const intent = await nulrix.createIntent({
   subject: "Weekly brief",
   payload: "probe",
 });
+const fees = await nulrix.getRailFees();
+const rail = await nulrix.createRailTransaction({
+  destination: "nrx1…",
+  amount: 25,
+  memo: "Agent task",
+});
 ```
 
 Covers keys, agents, inbox intents, mesh posts, wallet invoices/payouts,
-subscription checkout, audit logs, and the app registry.
+transaction rails, subscription checkout, audit logs, and the app registry.

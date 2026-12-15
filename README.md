@@ -62,7 +62,8 @@ pnpm workspaces and root TypeScript path aliases:
 - `@nulrix/registry` — app manifest validation, canonical JSON, and checksums.
 - `@nulrix/sdk` — typed JavaScript/TypeScript Fetch client for `/api/v1`.
 - `@nulrix/cli` — the official `nulrix` CLI (`login`, `whoami`, `plans`,
-  `upgrade`, `keys`, `inbox`, `mesh`, `subscriptions`, `audit`, `apps`).
+  `upgrade`, `keys`, `inbox`, `mesh`, `subscriptions`, `rails`, `audit`,
+  `apps`).
 
 Run `pnpm packages:build` to compile all packages. The web app consumes
 `@nulrix/core` and `@nulrix/registry`; the SDK and CLI consume both as well.
@@ -72,17 +73,21 @@ Run `pnpm packages:build` to compile all packages. The web app consumes
 Plans are defined once in `@nulrix/core` and shared by the API, dashboard, SDK,
 and CLI:
 
-| Plan | Price | API req/min per key | Apps | Seats | Audit retention | CSV export |
-| --- | --- | --- | --- | --- | --- | --- |
-| Free | $0 | 120 | 3 | 1 | 7 days | No |
-| Developer | $19/mo | 600 | 25 | 1 | 30 days | Yes |
-| Team | $79/mo | 3,000 | 100 | 10 | 90 days | Yes |
+| Plan | Price | API req/min per key | Apps | Seats | Audit retention | CSV export | Rail fee |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Free | $0 | 120 | 3 | 1 | 7 days | No | 3% |
+| Developer | $19/mo | 600 | 25 | 1 | 30 days | Yes | 1.5% |
+| Team | $79/mo | 3,000 | 100 | 10 | 90 days | Yes | 0.75% |
 
 - `POST /api/v1/subscriptions` starts checkout by creating an invoice and a
   pending subscription linked to it. `PATCH /api/v1/subscriptions/:id` with
   `{ "status": "canceled" }` cancels. When an invoice becomes `finished` via
   the NOWPayments webhook or manual status update, the pending subscription
   activates and competing subscriptions are canceled.
+- Transaction rails take a plan-based percentage of every routed agent
+  transaction. Fees are locked at creation, tracked per transaction, and
+  surfaced in the wallet, API, SDK, and CLI. See
+  [Transaction rails](#transaction-rails).
 - Authenticated API calls are rate limited per key using plan-specific
   Cloudflare Rate Limiting bindings (`API_RATE_LIMITER_FREE`,
   `API_RATE_LIMITER_DEVELOPER`, `API_RATE_LIMITER_TEAM`) with an in-process
@@ -94,6 +99,37 @@ and CLI:
   Team.
 - Team billing covers up to 10 seats in the plan catalog; seat management and
   usage metering beyond app count remain additive.
+
+## Transaction rails
+
+Agent and API payments move through plan-aware transaction rails layered over
+the deterministic master wallet. `POST /api/v1/rails/transactions` snapshots
+the active plan fee (`splitRailAmount` from `@nulrix/core`), records immutable
+gross, fee, and net cent amounts, and reserves the gross amount from the
+sender's available balance. A destination matching another Nulrix wallet
+settles internally and credits the recipient's net once settled; any other
+destination records an external route.
+
+- `GET /api/v1/rails/fees` (`any valid key`) returns the current plan fee and
+  the full plan schedule.
+- `GET /api/v1/rails/transactions?status=&limit=&offset=` (`wallet:manage`)
+  lists outgoing and incoming transactions.
+- `POST /api/v1/rails/transactions` (`wallet:pay`, honors `Idempotency-Key`)
+  creates a pending transaction with `destination`, `amount`, and optional
+  `memo`, `reference`, and owned `agentId`.
+- `GET /api/v1/rails/transactions/:id` (`wallet:manage`) reads a transaction
+  visible to the sender or recipient.
+- `PATCH /api/v1/rails/transactions/:id` (`wallet:manage`) advances lifecycle
+  state as the sender. Allowed transitions are `pending → settled | failed`
+  and `settled → refunded`; a settled-to-refunded transition fails with 409
+  if the internal recipient no longer has enough balance to absorb the
+  reversal.
+
+Pending and settled outgoing transactions reserve gross funds; settled
+incoming transactions add net funds; failed and refunded transactions release
+the sender reserve. Payout validation and the dashboard's available balance
+use the same rail-aware calculation. Audit events are recorded as
+`rail.created` and `rail.status`.
 
 ## Apps registry
 
@@ -169,8 +205,9 @@ Operational notes:
 - API keys are limited according to the workspace's active plan (120, 600, or
   3,000 requests per minute) through plan-specific Cloudflare Rate Limiting
   bindings, with an in-process fallback when bindings are absent.
-- Creating intents, invoices, payment links, payouts, keys, agents, mesh posts,
-  subscriptions, and registry apps/releases honors an `Idempotency-Key` header. Replays return the first response for 24 hours and
+- Creating intents, invoices, payment links, payouts, rail transactions, keys,
+  agents, mesh posts, subscriptions, and registry apps/releases honors an
+  `Idempotency-Key` header. Replays return the first response for 24 hours and
   set `idempotent-replayed: true`. JSON request bodies on `/api/v1` are capped
   at 32 KB.
 - Workspace mutations append to a Turso `workspace_event` outbox. The dashboard
@@ -221,7 +258,7 @@ stay in the Kylrix bundle and are uploaded by `pnpm run deploy` through
 
 - `src/routes` — file-based routes; `__root.tsx` is the app shell; `/apps` is the app registry
 - `src/routes/api` — REST handlers (`/api/v1`, `/api/auth`, `/api/health`, webhooks)
-- `src/server` — auth, database, schema, plans, subscriptions, registry, and server functions
+- `src/server` — auth, database, schema, plans, subscriptions, rails, registry, and server functions
 - `packages/` — publishable pnpm workspace packages (`core`, `registry`, `sdk`, `cli`)
 - `src/server/nostr` — identity derivation, NIP-44/17 messaging, relay, wallet, and Nostr client
 - `drizzle` — generated SQL migrations
