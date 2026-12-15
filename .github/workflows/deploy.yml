@@ -1,19 +1,27 @@
 name: Deploy
 
+# Deploys main to https://app.nulrix.workers.dev.
+# Gated on the repository (or environment) variable SUCCESSFUL_BUILD == 'true'.
+# Only set SUCCESSFUL_BUILD=true after the user explicitly asks for verification
+# and both `pnpm lint` and `pnpm build` pass with zero errors.
+# Agents must never run build (or flip this flag) unless the user explicitly asks.
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: deploy
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
+    if: ${{ vars.SUCCESSFUL_BUILD == 'true' }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -24,13 +32,18 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
+      - name: Build
+        run: pnpm build
       - name: Migrate Turso
         run: pnpm db:migrate
         env:
           TURSO_DATABSE_URI: ${{ secrets.TURSO_DATABSE_URI }}
           TURSO_DATABASE_TOKEN: ${{ secrets.TURSO_DATABASE_TOKEN }}
-      - name: Build and deploy
-        run: pnpm exec cf deploy
+      - name: Deploy to Cloudflare Workers
+        run: pnpm exec cf deploy --prebuilt --message "Deploy ${COMMIT_SHA:0:7} from main" --force
         env:
+          COMMIT_SHA: ${{ github.sha }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

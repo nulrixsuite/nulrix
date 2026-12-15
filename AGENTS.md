@@ -18,7 +18,8 @@ pnpm exec tsc --noEmit
 
 ## Heavy operations
 
-- Do not run `pnpm build` unless explicitly instructed. Shipping small commits is more important than local production builds.
+- Never run `pnpm build` unless the user explicitly tells you to in the current conversation. Shipping small commits is more important than local production builds.
+- Never deploy to Cloudflare Workers or toggle the `SUCCESSFUL_BUILD` deployment variable unless the user explicitly asks. Only set `SUCCESSFUL_BUILD=true` after `pnpm lint` and `pnpm build` both pass with zero errors.
 - Do not run Playwright tests (`pnpm exec playwright test`) or any other heavy end-to-end/browser suites unless explicitly instructed. They consume significant CPU/RAM and require the user to make room first.
 - When you finish a test or preview session, stop every background dev server, browser, and container you started.
 

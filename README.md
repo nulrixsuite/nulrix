@@ -242,8 +242,11 @@ pnpm db:migrate:remote
 pnpm run deploy     # builds, deploys, and uploads vault secrets
 ```
 
-`.github/workflows/deploy.yml` deploys on every push to `main` without touching
-secrets. Add these repository secrets:
+`.github/workflows/deploy.yml` deploys on every push to `main` only when the
+repository variable `SUCCESSFUL_BUILD` is `true`. The workflow runs `pnpm lint`
+and `pnpm build` before deploying; only set `SUCCESSFUL_BUILD=true` after both
+pass with zero errors, and never let an agent toggle it without explicit user
+approval. Add these repository secrets:
 
 - `CLOUDFLARE_API` — API token with Workers Scripts:Edit.
 - `CLOUDFLARE_ACCOUNT_ID`
