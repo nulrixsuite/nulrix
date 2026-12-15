@@ -5,6 +5,8 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { genericOAuth } from "better-auth/plugins";
 import { db } from "./db";
 import { authSecret, env } from "./env";
+import { ensureNostrIdentity } from "./nostr/identity";
+import { ensureMasterWallet } from "./nostr/wallet";
 import { schema } from "./schema";
 
 let instance: ReturnType<typeof createAuth> | null = null;
@@ -24,7 +26,7 @@ function createAuth() {
 		baseURL: env.betterAuthUrl,
 		secret: authSecret(),
 		database: drizzleAdapter(db, { provider: "sqlite", schema }),
-		emailAndPassword: { enabled: true },
+		emailAndPassword: { enabled: false },
 		socialProviders: {
 			...(env.googleClientId && env.googleClientSecret
 				? {
@@ -50,6 +52,26 @@ function createAuth() {
 				npub: { type: "string", required: false, input: true },
 			},
 		},
+		databaseHooks: {
+			user: {
+				create: {
+					after: async (createdUser) => {
+						try {
+							await ensureNostrIdentity(createdUser.id);
+							await ensureMasterWallet(createdUser.id);
+						} catch (error) {
+							console.error(
+								JSON.stringify({
+									level: "error",
+									msg: "identity_provision_failed",
+									error: error instanceof Error ? error.message : String(error),
+								}),
+							);
+						}
+					},
+				},
+			},
+		},
 		session: {
 			expiresIn: 60 * 60 * 24 * 30,
 			updateAge: 60 * 60 * 8,
@@ -60,8 +82,6 @@ function createAuth() {
 			window: 60,
 			max: 100,
 			customRules: {
-				"/sign-in/email": { window: 60, max: 10 },
-				"/sign-up/email": { window: 60, max: 5 },
 				"/passkey/verify-authentication": { window: 60, max: 20 },
 			},
 		},

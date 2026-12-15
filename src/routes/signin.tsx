@@ -1,10 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowRightIcon, CheckIcon, KeyIcon } from "../components/icons";
+import { CheckIcon, KeyIcon } from "../components/icons";
 import { OAuthButtons } from "../components/oauth-buttons";
 import { Logo } from "../components/site-chrome";
 import { ThemeToggle } from "../components/theme-toggle";
-import { Button, Card, Field, Input } from "../components/ui";
+import { Button, Card } from "../components/ui";
 import { authClient } from "../lib/auth-client";
 
 export const Route = createFileRoute("/signin")({
@@ -18,8 +18,6 @@ function SignInPage() {
 	const navigate = useNavigate();
 	const { redirect = "/app" } = Route.useSearch();
 	const { data: session, isPending } = authClient.useSession();
-	const [email, setEmail] = useState("");
-	const [password, setPassword] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 
@@ -28,19 +26,6 @@ function SignInPage() {
 			navigate({ to: redirect });
 		}
 	}, [isPending, session, navigate, redirect]);
-
-	async function submit(event: React.FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		setError(null);
-		setPending(true);
-		const result = await authClient.signIn.email({ email, password });
-		setPending(false);
-		if (result.error) {
-			setError(result.error.message ?? "Could not sign in.");
-			return;
-		}
-		navigate({ to: redirect });
-	}
 
 	async function passkeySignIn() {
 		setError(null);
@@ -83,14 +68,14 @@ function SignInPage() {
 						Sign in with an identity you own.
 					</h1>
 					<p className="mt-4 max-w-lg text-sm leading-relaxed">
-						One account for your inbox, your wallet, and the mesh. Sessions are
-						revocable, and your secret keys never leave your device.
+						One Nostr identity for your inbox, your wallet, and the mesh. Choose
+						Google, GitHub, AgentID, or a passkey — no password is ever stored.
 					</p>
 					<ul className="mt-6 space-y-3 text-sm leading-relaxed">
 						{[
+							"Your npub and master wallet are derived deterministically",
 							"Lease-backed delivery means no intent runs twice",
-							"Scoped API keys can be revoked instantly",
-							"Secret keys stay local — prompts never see them",
+							"Passkeys and social sign-in map to the same identity",
 						].map((point) => (
 							<li key={point} className="flex items-start gap-2.5">
 								<CheckIcon size={16} className="mt-0.5 shrink-0 text-secure" />
@@ -107,41 +92,17 @@ function SignInPage() {
 						</span>
 						<div>
 							<p className="text-[15px] font-semibold">Sign in</p>
-							<p className="text-xs">Email and password</p>
+							<p className="text-xs">Passwordless</p>
 						</div>
 					</div>
 
-					<form onSubmit={submit} className="mt-6 space-y-4">
-						<Field label="Email">
-							<Input
-								type="email"
-								autoComplete="email"
-								required
-								value={email}
-								onChange={(event) => setEmail(event.target.value)}
-								placeholder="you@studio.co"
-							/>
-						</Field>
-						<Field label="Password">
-							<Input
-								type="password"
-								autoComplete="current-password"
-								required
-								value={password}
-								onChange={(event) => setPassword(event.target.value)}
-								placeholder="••••••••"
-							/>
-						</Field>
-						{error && (
-							<p className="rounded-md border border-danger bg-surface px-3 py-2 text-xs">
-								{error}
-							</p>
-						)}
-						<Button type="submit" className="w-full" disabled={pending}>
-							{pending ? "Signing in…" : "Sign in"}
-							{!pending && <ArrowRightIcon size={14} />}
-						</Button>
-					</form>
+					<div className="mt-6">
+						<OAuthButtons
+							callbackURL={redirect}
+							disabled={pending}
+							onError={setError}
+						/>
+					</div>
 
 					<div className="my-4 flex items-center gap-3 text-xs">
 						<span className="h-px flex-1 bg-line-soft" />
@@ -149,22 +110,22 @@ function SignInPage() {
 						<span className="h-px flex-1 bg-line-soft" />
 					</div>
 
-					<OAuthButtons
-						callbackURL={redirect}
-						disabled={pending}
-						onError={setError}
-					/>
-
 					<Button
 						type="button"
 						variant="secondary"
-						className="mt-2 w-full"
+						className="w-full"
 						disabled={pending}
 						onClick={() => void passkeySignIn()}
 					>
 						<KeyIcon size={14} />
-						Sign in with a passkey
+						{pending ? "Waiting for passkey…" : "Sign in with a passkey"}
 					</Button>
+
+					{error && (
+						<p className="mt-4 rounded-md border border-danger bg-surface px-3 py-2 text-xs">
+							{error}
+						</p>
+					)}
 
 					<Link
 						to="/signup"

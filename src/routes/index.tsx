@@ -29,7 +29,7 @@ const layers: Layer[] = [
 	{
 		title: "Identity",
 		line: "Accounts you control",
-		body: "Email and password or a passkey get you in. Attach an npub handle so your Nostr identity lines up with your workspace — secret keys never reach the server.",
+		body: "Google, GitHub, AgentID, or a passkey get you in. Nulrix derives one Nostr identity and one master wallet per account — passwordless from the first sign-in.",
 		icon: KeyIcon,
 	},
 	{
@@ -67,7 +67,7 @@ const modules: Module[] = [
 		title: "Auth",
 		role: "Identity, signing, and access",
 		points: [
-			"Email, password, and passkey sign-in",
+			"Google, GitHub, AgentID, and passkey sign-in",
 			"Scoped API keys with instant revocation",
 			"Passkey device management in settings",
 		],

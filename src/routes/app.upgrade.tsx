@@ -211,7 +211,7 @@ function UpgradePage() {
 					<h2 className="text-[15px] font-semibold">Always free</h2>
 					<ul className="mt-3 space-y-2 text-sm leading-relaxed">
 						{[
-							"Email, password, and passkey sign-in",
+							"Google, GitHub, AgentID, and passkey sign-in",
 							"Scoped API keys with instant revocation",
 							"Lease lifecycle with conflict guards",
 							"AGPL-3.0 source",

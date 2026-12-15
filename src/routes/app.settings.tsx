@@ -455,12 +455,9 @@ function SettingsPage() {
 								onChange={(next) =>
 									applySecurity({ ...security, hideNsec: next })
 								}
-								label="Keep signing keys local"
-								description="Your secret key never reaches a server or a prompt."
+								label="Hide nsec in the console"
+								description="Derived nsec is only decrypted inside the server when signing."
 							/>
-						</div>
-						<div className="mt-4 border-t border-line pt-4">
-							<ChangePassword />
 						</div>
 					</Card>
 
@@ -729,7 +726,7 @@ function ConnectedAccounts() {
 					const Icon = provider?.Icon ?? KeyIcon;
 					const label =
 						account.providerId === "credential"
-							? "Email and password"
+							? "Legacy password"
 							: (provider?.label.replace("Continue with ", "") ??
 								account.providerId);
 					return (
@@ -901,121 +898,4 @@ function formatDate(value: Date | string | undefined) {
 		day: "numeric",
 		year: "numeric",
 	});
-}
-
-function ChangePassword() {
-	const [open, setOpen] = useState(false);
-	const [current, setCurrent] = useState("");
-	const [next, setNext] = useState("");
-	const [confirm, setConfirm] = useState("");
-	const [error, setError] = useState<string | null>(null);
-	const [done, setDone] = useState(false);
-	const [pending, setPending] = useState(false);
-
-	async function submit(event: React.FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		setError(null);
-		setDone(false);
-		if (next.length < 8) {
-			setError("Use at least 8 characters.");
-			return;
-		}
-		if (next !== confirm) {
-			setError("New passwords do not match.");
-			return;
-		}
-		setPending(true);
-		try {
-			const result = await authClient.changePassword({
-				currentPassword: current,
-				newPassword: next,
-				revokeOtherSessions: true,
-			});
-			if (result.error) {
-				setError(result.error.message ?? "Could not change the password.");
-				return;
-			}
-			setCurrent("");
-			setNext("");
-			setConfirm("");
-			setOpen(false);
-			setDone(true);
-		} catch {
-			setError("Could not change the password.");
-		} finally {
-			setPending(false);
-		}
-	}
-
-	if (!open) {
-		return (
-			<div className="space-y-2">
-				<Button
-					size="sm"
-					variant="secondary"
-					className="w-full"
-					onClick={() => {
-						setOpen(true);
-						setDone(false);
-					}}
-				>
-					Change password
-				</Button>
-				{done && (
-					<p className="text-xs">Password changed. Other sessions ended.</p>
-				)}
-			</div>
-		);
-	}
-
-	return (
-		<form onSubmit={submit} className="space-y-3">
-			<Field label="Current password">
-				<Input
-					type="password"
-					autoComplete="current-password"
-					required
-					value={current}
-					onChange={(event) => setCurrent(event.target.value)}
-				/>
-			</Field>
-			<Field label="New password" hint="At least 8 characters.">
-				<Input
-					type="password"
-					autoComplete="new-password"
-					required
-					value={next}
-					onChange={(event) => setNext(event.target.value)}
-				/>
-			</Field>
-			<Field label="Confirm new password">
-				<Input
-					type="password"
-					autoComplete="new-password"
-					required
-					value={confirm}
-					onChange={(event) => setConfirm(event.target.value)}
-				/>
-			</Field>
-			{error && (
-				<p className="rounded-md border border-danger bg-surface px-3 py-2 text-xs">
-					{error}
-				</p>
-			)}
-			<div className="flex items-center gap-2">
-				<Button
-					type="button"
-					size="sm"
-					variant="secondary"
-					className="flex-1"
-					onClick={() => setOpen(false)}
-				>
-					Cancel
-				</Button>
-				<Button type="submit" size="sm" className="flex-1" disabled={pending}>
-					{pending ? "Saving…" : "Update password"}
-				</Button>
-			</div>
-		</form>
-	);
 }
