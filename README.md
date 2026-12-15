@@ -11,9 +11,11 @@ Web application built with [TanStack Start](https://tanstack.com/start) (React),
 ## Environment
 
 Project secrets live in a Kylrix vault bundle. `.env.local` holds only
-`SECRETS_ID=...`; every script that needs secrets runs under
-`kylrix env run -- <command>`, which decrypts the bundle into the child
-process without writing values to disk. `pnpm dev` already does this.
+`SECRETS_ID=...`; every script that needs secrets goes through
+`scripts/env-run.mjs`, which resolves the bundle from the hosted Kylrix API
+and decrypts it into the child process without writing values to disk.
+`pnpm dev`, `pnpm deploy`, and `pnpm db:migrate:remote` already do this. Set
+`KYLRIX_SECRETS_API_URL` to override the hosted API origin.
 
 Use `pnpm env:pull` when you need a plaintext `.env` locally (gitignored), and
 `pnpm env:push` to rewrite `.env` back to names plus the `SECRETS_ID`
