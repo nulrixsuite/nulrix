@@ -43,6 +43,7 @@ import type {
 	Relay,
 	Scope,
 	SecurityPrefs,
+	Wallet,
 	WorkspacePrefs,
 	WorkspaceSnapshot,
 } from "./data";
@@ -116,6 +117,7 @@ export function AppStoreProvider({
 	const [agents, setAgents] = useState<Agent[]>(snapshot.agents);
 	const [apiKeys, setApiKeys] = useState<ApiKey[]>(snapshot.apiKeys);
 	const [profile, setProfile] = useState<Profile>(snapshot.profile);
+	const [wallet, setWallet] = useState<Wallet>(snapshot.wallet);
 	const [activity, setActivity] = useState(snapshot.activity);
 	const refreshing = useRef(false);
 
@@ -132,6 +134,7 @@ export function AppStoreProvider({
 			setAgents(next.agents);
 			setApiKeys(next.apiKeys);
 			setProfile(next.profile);
+			setWallet(next.wallet);
 			setActivity(next.activity);
 		} catch {
 			// Keep the last good snapshot when a background refresh fails.
@@ -325,6 +328,7 @@ export function AppStoreProvider({
 		() => ({
 			self,
 			profile,
+			wallet,
 			inbox,
 			invoices,
 			subscriptions,
@@ -354,6 +358,7 @@ export function AppStoreProvider({
 		[
 			self,
 			profile,
+			wallet,
 			inbox,
 			invoices,
 			subscriptions,

@@ -159,8 +159,16 @@ export type ActivityEntry = {
 	at: string;
 };
 
+export type Wallet = {
+	address: string;
+	publicKey: string;
+	derivation: string;
+	createdAt: string;
+};
+
 export type WorkspaceSnapshot = {
 	profile: Profile;
+	wallet: Wallet;
 	inbox: InboxItem[];
 	invoices: Invoice[];
 	subscriptions: Subscription[];

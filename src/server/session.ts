@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { getAuth } from "./auth";
+import { ensureNostrIdentity } from "./nostr/identity";
 
 export type SessionUser = {
 	id: string;
@@ -21,13 +22,14 @@ export const getSessionFn = createServerFn({ method: "GET" }).handler(
 			headers: getRequestHeaders(),
 		});
 		if (!session) return null;
+		const identity = await ensureNostrIdentity(session.user.id);
 		return {
 			user: {
 				id: session.user.id,
 				name: session.user.name,
 				email: session.user.email,
 				image: session.user.image ?? null,
-				npub: (session.user as { npub?: string | null }).npub ?? null,
+				npub: identity.npub,
 			},
 			expiresAt: session.session.expiresAt.toISOString(),
 		};

@@ -66,7 +66,6 @@ function SettingsPage() {
 	} = useAppStore();
 	const { pref, resolved, setTheme } = useTheme();
 	const [displayName, setDisplayName] = useState(profile.name);
-	const [npub, setNpub] = useState(profile.npub ?? "");
 	const [bio, setBio] = useState(profile.bio);
 	const [saved, setSaved] = useState(false);
 	const [saving, setSaving] = useState(false);
@@ -83,7 +82,11 @@ function SettingsPage() {
 		event.preventDefault();
 		setSaving(true);
 		try {
-			await saveProfile({ name: displayName, npub, bio });
+			await saveProfile({
+				name: displayName,
+				npub: profile.npub ?? "",
+				bio,
+			});
 			setSaved(true);
 			window.setTimeout(() => setSaved(false), 2400);
 		} catch (failure) {
@@ -191,20 +194,21 @@ function SettingsPage() {
 								/>
 							</Field>
 							<div>
-								<Label>Public handle</Label>
+								<Label>Nostr identity</Label>
 								<Input
-									value={npub}
-									onChange={(event) => setNpub(event.target.value)}
-									placeholder="npub1…"
+									value={profile.npub ?? ""}
+									readOnly
+									placeholder="Derived on first sign-in"
 									className="font-mono text-xs"
 								/>
 								<div className="mt-2 flex items-center justify-between gap-3">
 									<p className="text-xs">
-										{npub
-											? "Your npub is the same across inbox, wallet, and mesh."
-											: "Attach the npub you sign with. Secret keys never leave your device."}
+										Derived deterministically from your sign-in identity and
+										shared across inbox, wallet, and mesh.
 									</p>
-									{npub && <CopyButton value={npub} label="Copy npub" />}
+									{profile.npub && (
+										<CopyButton value={profile.npub} label="Copy npub" />
+									)}
 								</div>
 							</div>
 							<Field label="Bio" hint="Shown on your public profile card.">

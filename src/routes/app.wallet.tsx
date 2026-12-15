@@ -32,7 +32,7 @@ export const Route = createFileRoute("/app/wallet")({
 });
 
 function WalletPage() {
-	const { invoices, subscriptions, payouts, self } = useAppStore();
+	const { invoices, subscriptions, payouts, wallet } = useAppStore();
 	const { open } = useRail();
 	const [notice, setNotice] = useState<string | null>(null);
 
@@ -66,7 +66,7 @@ function WalletPage() {
 			<PayoutPanel
 				controls={controls}
 				balance={balance}
-				destination={self.npub ?? ""}
+				destination={wallet.address}
 				onRequested={(amount) =>
 					setNotice(
 						`Payout of ${formatMoney(amount)} recorded. It will be reviewed before settlement.`,
@@ -128,6 +128,18 @@ function WalletPage() {
 					</button>
 				</div>
 			)}
+
+			<Card className="mb-5 flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+				<div className="min-w-0">
+					<p className="text-xs font-medium">Master wallet</p>
+					<p className="mt-1 truncate font-mono text-xs">{wallet.address}</p>
+					<p className="mt-1 text-[11px]">
+						Derived deterministically from your Nostr identity · one wallet per
+						identity
+					</p>
+				</div>
+				<CopyButton value={wallet.address} label="Copy address" />
+			</Card>
 
 			<div className="grid gap-3 sm:grid-cols-2 @4xl:grid-cols-4">
 				{stats.map((stat) => (

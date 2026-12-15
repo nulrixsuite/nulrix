@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { Scope } from "../lib/data";
 import { db } from "./db";
-import { apiKey, profile, user } from "./schema";
+import { ensureNostrIdentity } from "./nostr/identity";
+import { apiKey, user } from "./schema";
 
 export type ApiCaller = {
 	userId: string;
@@ -139,11 +140,7 @@ export async function authenticate(
 	if (!account) {
 		return apiError("This key no longer belongs to a workspace.", 401);
 	}
-	const [current] = await db
-		.select({ npub: profile.npub })
-		.from(profile)
-		.where(eq(profile.userId, key.userId))
-		.limit(1);
+	const identity = await ensureNostrIdentity(key.userId);
 	const lastUsed = key.lastUsedAt?.getTime() ?? 0;
 	if (Date.now() - lastUsed > LAST_USED_THROTTLE_MS) {
 		await db
@@ -155,7 +152,7 @@ export async function authenticate(
 		userId: account.id,
 		name: account.name,
 		email: account.email,
-		npub: current?.npub ?? null,
+		npub: identity.npub,
 		keyId: key.id,
 		keyName: key.name,
 		scopes,

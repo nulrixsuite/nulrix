@@ -25,6 +25,7 @@ import {
 	type Subscription,
 	type SubscriptionInterval,
 	type SubscriptionStatus,
+	type Wallet,
 	type WorkspacePrefs,
 	type WorkspaceSnapshot,
 } from "../lib/data";
@@ -42,6 +43,8 @@ import {
 } from "./intents";
 import { attachPaymentLink, createInvoice, setInvoiceStatus } from "./invoices";
 import { createPost, createReply } from "./mesh";
+import { ensureNostrIdentity } from "./nostr/identity";
+import { ensureMasterWallet } from "./nostr/wallet";
 import { createPayout } from "./payouts";
 import {
 	agent,
@@ -125,18 +128,39 @@ function profileRow(userId: string) {
 }
 
 async function ensureProfile(userId: string) {
+	const identity = await ensureNostrIdentity(userId);
 	const [existing] = await profileRow(userId);
-	if (existing) return existing;
-	await db
-		.insert(profile)
-		.values({ userId, createdAt: new Date(), updatedAt: new Date() })
-		.onConflictDoNothing();
+	if (!existing) {
+		await db
+			.insert(profile)
+			.values({
+				userId,
+				npub: identity.npub,
+				createdAt: new Date(),
+				updatedAt: new Date(),
+			})
+			.onConflictDoNothing();
+	} else if (existing.npub !== identity.npub) {
+		const now = new Date();
+		await Promise.all([
+			db
+				.update(profile)
+				.set({ npub: identity.npub, updatedAt: now })
+				.where(eq(profile.userId, userId)),
+			db
+				.update(user)
+				.set({ npub: identity.npub, updatedAt: now })
+				.where(eq(user.id, userId)),
+		]);
+	}
 	const [created] = await profileRow(userId);
+	if (!created) throw new Error("Could not create the workspace profile.");
 	return created;
 }
 
 async function loadSnapshot(user: { id: string; name: string; email: string }) {
 	const current = await ensureProfile(user.id);
+	const walletRow = await ensureMasterWallet(user.id);
 	const [
 		agentRows,
 		keyRows,
@@ -206,6 +230,7 @@ async function loadSnapshot(user: { id: string; name: string; email: string }) {
 
 	const snapshot: WorkspaceSnapshot = {
 		profile: toProfile(user, current),
+		wallet: toWallet(walletRow),
 		inbox: intentRows.map(toInboxItem),
 		invoices: invoiceRows.map(toInvoice),
 		subscriptions: subscriptionRows.map(toSubscription),
@@ -278,6 +303,20 @@ function toProfile(
 			passkeyPayout: row.passkey_payout,
 			hideNsec: row.hide_nsec,
 		},
+	};
+}
+
+function toWallet(row: {
+	address: string;
+	publicKey: string;
+	derivation: string;
+	createdAt: Date | null;
+}): Wallet {
+	return {
+		address: row.address,
+		publicKey: row.publicKey,
+		derivation: row.derivation,
+		createdAt: row.createdAt ? formatDayTime(row.createdAt) : "—",
 	};
 }
 
@@ -652,12 +691,9 @@ export const saveProfileFn = createServerFn({ method: "POST" })
 	.validator((data: { name: string; npub: string; bio: string }) => data)
 	.handler(async ({ data }) => {
 		const current = await requireUser();
+		const identity = await ensureNostrIdentity(current.id);
 		const name = requireText(data.name, "Display name", 80);
-		const rawNpub = optionalText(data.npub, "Public handle", 200);
-		if (rawNpub && !rawNpub.startsWith("npub1")) {
-			throw new Error("Public handle must start with npub1.");
-		}
-		const npub = rawNpub || null;
+		const npub = identity.npub;
 		const bio = optionalText(data.bio, "Bio", 500);
 		await ensureProfile(current.id);
 		await Promise.all([
