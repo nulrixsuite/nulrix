@@ -43,11 +43,72 @@ pnpm dev        # http://localhost:3006
 | `pnpm db:migrate` | Apply pending migrations        |
 | `pnpm db:migrate:remote` | Apply migrations to the Turso bundle database |
 | `pnpm db:generate` | Generate a migration from schema changes |
+| `pnpm packages:build` | Compile workspace packages under `packages/*` to `dist/` |
 | `pnpm env:pull` | Write a plaintext `.env` from the Kylrix bundle |
 | `pnpm env:push` | Push `.env` to Kylrix and rewrite it to names only |
 | `pnpm lint`     | Lint with Biome                   |
 | `pnpm format`   | Format with Biome                 |
 | `pnpm check`    | Run Biome lint and format checks  |
+
+## Workspace packages
+
+Four publishable packages live under `packages/` and are consumed locally through
+pnpm workspaces and root TypeScript path aliases:
+
+- `@nulrix/core` — bech32, deterministic Nostr/wallet derivation, NIP-44,
+  AES-GCM secret encryption, scopes, and the plan catalog.
+- `@nulrix/registry` — app manifest validation, canonical JSON, and checksums.
+- `@nulrix/sdk` — typed JavaScript/TypeScript Fetch client for `/api/v1`.
+- `@nulrix/cli` — the official `nulrix` CLI (`login`, `whoami`, `plans`,
+  `upgrade`, `keys`, `inbox`, `mesh`, `subscriptions`, `audit`, `apps`).
+
+Run `pnpm packages:build` to compile all packages. The web app consumes
+`@nulrix/core` and `@nulrix/registry`; the SDK and CLI consume both as well.
+
+## Monetization and plans
+
+Plans are defined once in `@nulrix/core` and shared by the API, dashboard, SDK,
+and CLI:
+
+| Plan | Price | API req/min per key | Apps | Seats | Audit retention | CSV export |
+| --- | --- | --- | --- | --- | --- | --- |
+| Free | $0 | 120 | 3 | 1 | 7 days | No |
+| Developer | $19/mo | 600 | 25 | 1 | 30 days | Yes |
+| Team | $79/mo | 3,000 | 100 | 10 | 90 days | Yes |
+
+- `POST /api/v1/subscriptions` starts checkout by creating an invoice and a
+  pending subscription linked to it. `PATCH /api/v1/subscriptions/:id` with
+  `{ "status": "canceled" }` cancels. When an invoice becomes `finished` via
+  the NOWPayments webhook or manual status update, the pending subscription
+  activates and competing subscriptions are canceled.
+- Authenticated API calls are rate limited per key using plan-specific
+  Cloudflare Rate Limiting bindings (`API_RATE_LIMITER_FREE`,
+  `API_RATE_LIMITER_DEVELOPER`, `API_RATE_LIMITER_TEAM`) with an in-process
+  fallback keyed by key and plan. 429 responses include `Retry-After`;
+  responses expose `ratelimit-limit`, `ratelimit-remaining`,
+  `ratelimit-reset`, and `ratelimit-plan`.
+- Audit history is filtered by the active plan's retention window
+  (`GET /api/v1/activity`). CSV export (`?format=csv`) requires Developer or
+  Team.
+- Team billing covers up to 10 seats in the plan catalog; seat management and
+  usage metering beyond app count remain additive.
+
+## Apps registry
+
+`/apps` is the public registry and workspace management page. Owners create
+drafts, publish semver manifests validated by `@nulrix/registry`, and list
+immutable releases with checksums. API routes:
+
+- `GET /api/v1/apps` (public, supports `q`, `category`, `mine=true`)
+- `POST /api/v1/apps` (`mesh:write`, honors `Idempotency-Key`)
+- `GET /api/v1/apps/:slug`
+- `PATCH /api/v1/apps/:slug` (`mesh:write`)
+- `POST /api/v1/apps/:slug/publish` (`mesh:write`, honors `Idempotency-Key`)
+- `GET /api/v1/apps/:slug/releases`
+
+Public listings include published public apps only; unlisted apps remain
+reachable by slug, and private apps are owner-only. Each plan's app limit is
+enforced when creating apps.
 
 ## Nostr abstraction
 
@@ -103,10 +164,11 @@ answer). Migrations run against Turso with `pnpm db:migrate:remote`.
 
 Operational notes:
 
-- API keys are limited to 120 requests per minute through the Cloudflare Rate
-  Limiting binding, with an in-process fallback when the binding is absent.
-- Creating intents, invoices, payment links, payouts, keys, agents, and mesh
-  posts honors an `Idempotency-Key` header. Replays return the first response for 24 hours and
+- API keys are limited according to the workspace's active plan (120, 600, or
+  3,000 requests per minute) through plan-specific Cloudflare Rate Limiting
+  bindings, with an in-process fallback when bindings are absent.
+- Creating intents, invoices, payment links, payouts, keys, agents, mesh posts,
+  subscriptions, and registry apps/releases honors an `Idempotency-Key` header. Replays return the first response for 24 hours and
   set `idempotent-replayed: true`. JSON request bodies on `/api/v1` are capped
   at 32 KB.
 - Workspace mutations append to a Turso `workspace_event` outbox. The dashboard
@@ -155,9 +217,10 @@ stay in the Kylrix bundle and are uploaded by `pnpm run deploy` through
 
 ## Structure
 
-- `src/routes` — file-based routes; `__root.tsx` is the app shell
-- `src/routes/api` — REST handlers (`/api/v1`, `/api/auth`, `/api/health`)
-- `src/server` — auth, database, schema, and server functions
+- `src/routes` — file-based routes; `__root.tsx` is the app shell; `/apps` is the app registry
+- `src/routes/api` — REST handlers (`/api/v1`, `/api/auth`, `/api/health`, webhooks)
+- `src/server` — auth, database, schema, plans, subscriptions, registry, and server functions
+- `packages/` — publishable pnpm workspace packages (`core`, `registry`, `sdk`, `cli`)
 - `src/server/nostr` — identity derivation, NIP-44/17 messaging, relay, wallet, and Nostr client
 - `drizzle` — generated SQL migrations
 - `src/router.tsx` — router setup

@@ -20,6 +20,9 @@ const TOC = [
 	{ id: "inbox", label: "Inbox and leases" },
 	{ id: "wallet", label: "Wallet" },
 	{ id: "mesh", label: "Mesh" },
+	{ id: "plans", label: "Plans and limits" },
+	{ id: "apps", label: "Apps registry" },
+	{ id: "packages", label: "Packages and CLI" },
 	{ id: "errors", label: "Errors" },
 ];
 
@@ -32,8 +35,14 @@ const SCOPES = [
 	},
 	{ scope: "wallet:pay", note: "Create hosted payment links" },
 	{ scope: "wallet:manage", note: "Create and manage invoices and payouts" },
-	{ scope: "mesh:read", note: "Read mesh posts and replies" },
-	{ scope: "mesh:write", note: "Publish posts and replies" },
+	{
+		scope: "mesh:read",
+		note: "Read mesh posts and replies, and list owned apps",
+	},
+	{
+		scope: "mesh:write",
+		note: "Publish posts and replies, and create or publish registry apps",
+	},
 ];
 
 const quickstartSample = `curl -X POST "$NULRIX_HOST/api/v1/inbox/intents" \\
@@ -64,6 +73,53 @@ const nodeSample = `const res = await fetch(\`\${process.env.NULRIX_HOST}/api/v1
 const intent = await res.json();
 console.log(intent.id, intent.status);`;
 
+const appsSample = `GET   /api/v1/apps?q=digest&category=automation
+GET   /api/v1/apps?mine=true
+POST  /api/v1/apps
+      { "name": "Weekly Digest", "visibility": "public",
+        "category": "automation" }
+PATCH /api/v1/apps/:slug
+      { "visibility": "unlisted", "description": "Updated copy" }
+POST  /api/v1/apps/:slug/publish
+      { "manifest": {
+          "schemaVersion": 1,
+          "name": "Weekly Digest",
+          "slug": "weekly-digest",
+          "version": "1.0.0",
+          "description": "Summarizes workspace intents.",
+          "category": "automation",
+          "scopes": ["inbox:read"]
+        },
+        "changelog": "First release" }
+GET   /api/v1/apps/:slug
+GET   /api/v1/apps/:slug/releases`;
+
+const packagesSample = `npm install @nulrix/sdk @nulrix/cli
+nulrix login --host https://app.nulrix.workers.dev --key $NULRIX_KEY
+nulrix whoami
+nulrix plans
+nulrix upgrade --plan developer
+nulrix apps create --name "Weekly Digest" --category automation
+nulrix apps publish --manifest nulrix.app.json --changelog "First release"
+nulrix subscriptions list
+nulrix audit list --limit 100 --csv`;
+
+const plansSample = `GET /api/v1/me
+
+{
+  "plan": {
+    "id": "developer",
+    "name": "Developer",
+    "limits": {
+      "requests_per_minute": 600,
+      "apps": 25,
+      "seats": 1,
+      "audit_retention_days": 30,
+      "audit_export": true
+    }
+  }
+}`;
+
 const intentResponse = `{
   "id": "intent-3f9c1a2b",
   "subject": "Weekly brief",
@@ -83,7 +139,8 @@ const ERRORS = [
 	},
 	{
 		code: "403",
-		meaning: "The key is valid but lacks the scope this call requires.",
+		meaning:
+			"The key lacks the required scope, the app is not yours, or a plan limit is reached.",
 	},
 	{
 		code: "404",
@@ -92,11 +149,12 @@ const ERRORS = [
 	{
 		code: "409",
 		meaning:
-			"The requested status transition is not allowed, or the intent changed since you read it.",
+			"The transition is not allowed, an app slug or release version already exists, or the resource changed since you read it.",
 	},
 	{
 		code: "429",
-		meaning: "Per-key rate limit exceeded. Retry after the Retry-After header.",
+		meaning:
+			"Per-key plan rate limit exceeded. Retry after the Retry-After header.",
 	},
 ];
 
@@ -306,7 +364,10 @@ PATCH /api/v1/agents/:id
 							read subscriptions; a payout request fails with a 409 when it
 							exceeds the balance of finished invoices.{" "}
 							<code className="font-mono text-xs">wallet:pay</code> can mint a
-							hosted payment link for an open invoice.
+							hosted payment link for an open invoice. Paid plan checkouts
+							create a pending subscription linked to an invoice; when the
+							invoice is finished (by signed IPN or manual status update), the
+							subscription activates and competing subscriptions are canceled.
 						</p>
 						<CodeBlock
 							code={`GET   /api/v1/wallet/invoices?status=waiting&limit=50
@@ -321,7 +382,11 @@ POST  /api/v1/wallet/payouts
       { "amount": 40, "destination": "npub1…" }
 GET   /api/v1/wallet/payouts/:id
 GET   /api/v1/subscriptions?limit=50
-GET   /api/v1/subscriptions/:id`}
+POST  /api/v1/subscriptions
+      { "plan": "developer" }
+GET   /api/v1/subscriptions/:id
+PATCH /api/v1/subscriptions/:id
+      { "status": "canceled" }`}
 							title="Wallet endpoints"
 						/>
 					</DocSection>
@@ -348,6 +413,117 @@ POST  /api/v1/mesh/posts/:id/replies
       { "content": "Replies are live too." }`}
 							title="Mesh endpoints"
 						/>
+					</DocSection>
+
+					<DocSection id="plans" title="Plans and limits">
+						<p>
+							Workspaces start on the Free plan and can upgrade to Developer or
+							Team from{" "}
+							<Link to="/app/upgrade" className="font-semibold hover:text-core">
+								Plans
+							</Link>
+							or with the API and CLI. Limits are enforced per workspace and per
+							API key: Free includes 120 requests/minute, 3 registry apps, 1
+							seat, and 7-day audit history; Developer includes 600
+							requests/minute, 25 apps, 30-day audit history, and CSV export;
+							Team includes 3,000 requests/minute, 100 apps, 10 seats, 90-day
+							audit history, and CSV export.
+						</p>
+						<p>
+							Every authenticated API response includes{" "}
+							<code className="font-mono text-xs">ratelimit-limit</code>,{" "}
+							<code className="font-mono text-xs">ratelimit-remaining</code>,{" "}
+							<code className="font-mono text-xs">ratelimit-reset</code>, and{" "}
+							<code className="font-mono text-xs">ratelimit-plan</code>. A 429
+							also carries{" "}
+							<code className="font-mono text-xs">Retry-After</code>. Checkout
+							creates a pending subscription and invoice; canceling sets status
+							to canceled. Activity retention follows the active plan, and CSV
+							export requires Developer or Team.
+						</p>
+						<CodeBlock code={plansSample} title="Plan limits" />
+						<CodeBlock
+							code={`GET  /api/v1/activity?limit=50
+GET  /api/v1/activity?format=csv&limit=1000`}
+							title="Audit endpoints"
+						/>
+					</DocSection>
+
+					<DocSection id="apps" title="Apps registry">
+						<p>
+							Individuals and teams create apps in{" "}
+							<Link to="/apps" className="font-semibold hover:text-core">
+								/apps
+							</Link>{" "}
+							or through the API. Drafts are private to their owner. Publishing
+							validates a semver manifest from{" "}
+							<code className="font-mono text-xs">@nulrix/registry</code>,
+							records an immutable release with a SHA-256 checksum, and updates
+							the public listing when visibility is public. Unlisted apps stay
+							reachable by slug; private apps stay with their owner. Plan app
+							limits apply to all apps you own.
+						</p>
+						<p>
+							Reading apps uses{" "}
+							<code className="font-mono text-xs">mesh:read</code> for{" "}
+							<code className="font-mono text-xs">mine=true</code>; creating,
+							updating, and publishing require{" "}
+							<code className="font-mono text-xs">mesh:write</code>. Public
+							reads work without a key. Publishing the same version twice
+							returns 409.
+						</p>
+						<CodeBlock code={appsSample} title="Registry endpoints" />
+					</DocSection>
+
+					<DocSection id="packages" title="Packages and CLI">
+						<p>
+							The repository ships four published packages under{" "}
+							<code className="font-mono text-xs">packages/</code> as a pnpm
+							workspace, consumed locally by the web app and CLI:
+						</p>
+						<div className="overflow-hidden rounded-lg border border-line">
+							{[
+								{
+									name: "@nulrix/core",
+									note: "Nostr keys, NIP-44 encryption, bech32, scopes, and plan catalog",
+								},
+								{
+									name: "@nulrix/registry",
+									note: "App manifest validation, canonical JSON, and checksums",
+								},
+								{
+									name: "@nulrix/sdk",
+									note: "Typed Fetch client with error and rate-limit headers",
+								},
+								{
+									name: "@nulrix/cli",
+									note: "Official nulrix CLI for inbox, mesh, wallet, plans, audit, and apps",
+								},
+							].map((row) => (
+								<div
+									key={row.name}
+									className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 text-xs last:border-0"
+								>
+									<code className="font-mono">{row.name}</code>
+									<span>{row.note}</span>
+								</div>
+							))}
+						</div>
+						<p>
+							The CLI stores config at{" "}
+							<code className="font-mono text-xs">
+								~/.config/nulrix/config.json
+							</code>{" "}
+							with mode 0600 and never prints your key. Flags and environment
+							variables (<code className="font-mono text-xs">NULRIX_HOST</code>{" "}
+							and <code className="font-mono text-xs">NULRIX_API_KEY</code>)
+							override saved config. Local development can resolve package
+							sources directly; run{" "}
+							<code className="font-mono text-xs">pnpm packages:build</code> to
+							compile each package to{" "}
+							<code className="font-mono text-xs">dist/</code>.
+						</p>
+						<CodeBlock code={packagesSample} title="CLI workflow" />
 					</DocSection>
 
 					<DocSection id="errors" title="Errors">
