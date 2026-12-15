@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "kylrix env run \"\" pnpm run dev:inner",
-    "dev:inner": "pnpm db:migrate && vite dev --port 3000",
+    "dev:inner": "pnpm db:migrate && vite dev --port 3006",
     "generate-routes": "vite build",
     "build": "vite build",
     "preview": "vite preview",
