@@ -85,6 +85,13 @@
       "when": 1797342978512,
       "tag": "0011_handy_thanos",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797343861337,
+      "tag": "0012_short_legion",
+      "breakpoints": true
     }
   ]
 }

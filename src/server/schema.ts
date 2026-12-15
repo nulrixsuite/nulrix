@@ -444,6 +444,47 @@ export const wallet = sqliteTable("wallet", {
 	updatedAt: timestamp("updated_at"),
 });
 
+export const railTransaction = sqliteTable(
+	"rail_transaction",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		recipientUserId: text("recipient_user_id").references(() => user.id, {
+			onDelete: "set null",
+		}),
+		walletId: text("wallet_id")
+			.notNull()
+			.references(() => wallet.id, { onDelete: "cascade" }),
+		agentId: text("agent_id").references(() => agent.id, {
+			onDelete: "set null",
+		}),
+		sourceAddress: text("source_address").notNull(),
+		destination: text("destination").notNull(),
+		memo: text("memo").notNull().default(""),
+		reference: text("reference").notNull().default(""),
+		amountCents: integer("amount_cents").notNull(),
+		feeBps: integer("fee_bps").notNull(),
+		feeCents: integer("fee_cents").notNull(),
+		netCents: integer("net_cents").notNull(),
+		currency: text("currency").notNull().default("USD"),
+		status: text("status").notNull().default("pending"),
+		detail: text("detail").notNull().default(""),
+		createdAt: timestamp("created_at"),
+		updatedAt: timestamp("updated_at"),
+		settledAt: nullableTimestamp("settled_at"),
+	},
+	(table) => [
+		index("rail_transaction_user_idx").on(table.userId, table.createdAt),
+		index("rail_transaction_recipient_idx").on(
+			table.recipientUserId,
+			table.createdAt,
+		),
+		index("rail_transaction_status_idx").on(table.status),
+	],
+);
+
 export const schema = {
 	user,
 	session,
@@ -468,4 +509,5 @@ export const schema = {
 	nostrIdentity,
 	nostrEvent,
 	wallet,
+	railTransaction,
 };
