@@ -1,6 +1,7 @@
+import { feePercentLabel } from "@nulrix/core";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { and, asc, desc, eq, gte } from "drizzle-orm";
+import { and, asc, desc, eq, gte, or } from "drizzle-orm";
 import {
 	type ActivityEntry,
 	type Agent,
@@ -18,6 +19,8 @@ import {
 	type Payout,
 	type Post,
 	type Profile,
+	type RailStatus,
+	type RailTransaction,
 	type Relay,
 	type Reply,
 	type Scope,
@@ -52,6 +55,7 @@ import { ensureNostrIdentity } from "./nostr/identity";
 import { ensureMasterWallet } from "./nostr/wallet";
 import { createPayout } from "./payouts";
 import { getPlanForUser } from "./plans";
+import { createRailTransaction, updateRailTransaction } from "./rails";
 import {
 	agent,
 	apiKey,
@@ -61,6 +65,7 @@ import {
 	payout,
 	post,
 	profile,
+	railTransaction,
 	reply,
 	subscription,
 	user,
@@ -181,6 +186,7 @@ async function loadSnapshot(user: { id: string; name: string; email: string }) {
 		invoiceRows,
 		subscriptionRows,
 		payoutRows,
+		railRows,
 		postRows,
 		replyRows,
 		activityRows,
@@ -215,6 +221,16 @@ async function loadSnapshot(user: { id: string; name: string; email: string }) {
 			.from(payout)
 			.where(eq(payout.userId, user.id))
 			.orderBy(desc(payout.createdAt)),
+		db
+			.select()
+			.from(railTransaction)
+			.where(
+				or(
+					eq(railTransaction.userId, user.id),
+					eq(railTransaction.recipientUserId, user.id),
+				),
+			)
+			.orderBy(desc(railTransaction.createdAt)),
 		db
 			.select()
 			.from(post)
@@ -254,6 +270,7 @@ async function loadSnapshot(user: { id: string; name: string; email: string }) {
 		invoices: invoiceRows.map(toInvoice),
 		subscriptions: subscriptionRows.map(toSubscription),
 		payouts: payoutRows.map(toPayout),
+		railTransactions: railRows.map((row) => toRailTransaction(row, user.id)),
 		agents: agentRows.map(toAgent),
 		apiKeys: keyRows.map(toApiKey),
 		posts: postRows.map((row) => toPost(row, repliesByPost.get(row.id) ?? [])),
@@ -401,6 +418,49 @@ function toPayout(row: {
 		destination: row.destination,
 		status: row.status,
 		createdAt: formatDayTime(row.createdAt),
+	};
+}
+
+function toRailTransaction(
+	row: {
+		id: string;
+		userId: string;
+		recipientUserId: string | null;
+		sourceAddress: string;
+		destination: string;
+		agentId: string | null;
+		memo: string;
+		reference: string;
+		amountCents: number;
+		feeBps: number;
+		feeCents: number;
+		netCents: number;
+		currency: string;
+		status: string;
+		detail: string;
+		createdAt: Date;
+		settledAt: Date | null;
+	},
+	viewerUserId: string,
+): RailTransaction {
+	return {
+		id: row.id,
+		direction: row.userId === viewerUserId ? "outgoing" : "incoming",
+		sourceAddress: row.sourceAddress,
+		destination: row.destination,
+		agentId: row.agentId,
+		memo: row.memo,
+		reference: row.reference,
+		amount: row.amountCents / 100,
+		fee: row.feeCents / 100,
+		net: row.netCents / 100,
+		feeBps: row.feeBps,
+		feePercent: feePercentLabel(row.feeBps),
+		currency: row.currency,
+		status: row.status as RailStatus,
+		detail: row.detail,
+		createdAt: formatDayTime(row.createdAt),
+		settledAt: row.settledAt ? formatDayTime(row.settledAt) : null,
 	};
 }
 
@@ -635,6 +695,41 @@ export const requestPayoutFn = createServerFn({ method: "POST" })
 			destination: data.destination,
 		});
 		return toPayout(row);
+	});
+
+export const createRailTransactionFn = createServerFn({ method: "POST" })
+	.validator(
+		(data: {
+			destination: string;
+			amount: number;
+			memo?: string;
+			reference?: string;
+			agentId?: string;
+		}) => data,
+	)
+	.handler(async ({ data }): Promise<RailTransaction> => {
+		const user = await requireUser();
+		const plan = await getPlanForUser(user.id);
+		const row = await createRailTransaction({
+			userId: user.id,
+			plan,
+			body: data,
+		});
+		return toRailTransaction(row, user.id);
+	});
+
+export const setRailTransactionStatusFn = createServerFn({ method: "POST" })
+	.validator(
+		(data: { id: string; status: RailStatus; detail?: string }) => data,
+	)
+	.handler(async ({ data }): Promise<RailTransaction> => {
+		const user = await requireUser();
+		const row = await updateRailTransaction({
+			userId: user.id,
+			id: data.id,
+			body: { status: data.status, detail: data.detail },
+		});
+		return toRailTransaction(row, user.id);
 	});
 
 export const createPostFn = createServerFn({ method: "POST" })

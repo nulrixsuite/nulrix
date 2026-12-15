@@ -18,6 +18,7 @@ import {
 	createInvoiceFn,
 	createInvoicePaymentLinkFn,
 	createPostFn,
+	createRailTransactionFn,
 	createReplyFn,
 	getWorkspaceSnapshotFn,
 	removeRelayFn,
@@ -29,6 +30,7 @@ import {
 	setAgentStatusFn,
 	setIntentStatusFn,
 	setInvoiceStatusFn,
+	setRailTransactionStatusFn,
 	startSubscriptionCheckoutFn,
 } from "../server/workspace";
 import type {
@@ -43,6 +45,8 @@ import type {
 	PlanDefinition,
 	Post,
 	Profile,
+	RailStatus,
+	RailTransaction,
 	Relay,
 	Scope,
 	SecurityPrefs,
@@ -78,6 +82,18 @@ type AppStore = WorkspaceSnapshot & {
 	) => Promise<{ subscription: Subscription; invoice: Invoice }>;
 	cancelSubscription: (id: string) => Promise<void>;
 	requestPayout: (amount: number, destination: string) => Promise<Payout>;
+	addRailTransaction: (input: {
+		destination: string;
+		amount: number;
+		memo?: string;
+		reference?: string;
+		agentId?: string;
+	}) => Promise<RailTransaction>;
+	setRailTransactionStatus: (
+		id: string,
+		status: RailStatus,
+		detail?: string,
+	) => Promise<RailTransaction>;
 	addPost: (content: string) => Promise<void>;
 	addReply: (postId: string, content: string) => Promise<void>;
 	addAgent: (input: {
@@ -122,6 +138,9 @@ export function AppStoreProvider({
 	const [invoices, setInvoices] = useState<Invoice[]>(snapshot.invoices);
 	const [subscriptions, setSubscriptions] = useState(snapshot.subscriptions);
 	const [payouts, setPayouts] = useState<Payout[]>(snapshot.payouts);
+	const [railTransactions, setRailTransactions] = useState<RailTransaction[]>(
+		snapshot.railTransactions,
+	);
 	const [posts, setPosts] = useState<Post[]>(snapshot.posts);
 	const [agents, setAgents] = useState<Agent[]>(snapshot.agents);
 	const [apiKeys, setApiKeys] = useState<ApiKey[]>(snapshot.apiKeys);
@@ -140,6 +159,7 @@ export function AppStoreProvider({
 			setInvoices(next.invoices);
 			setSubscriptions(next.subscriptions);
 			setPayouts(next.payouts);
+			setRailTransactions(next.railTransactions);
 			setPosts(next.posts);
 			setAgents(next.agents);
 			setApiKeys(next.apiKeys);
@@ -247,6 +267,34 @@ export function AppStoreProvider({
 			const payout = await requestPayoutFn({ data: { amount, destination } });
 			setPayouts((prev) => [payout, ...prev]);
 			return payout;
+		},
+		[],
+	);
+
+	const addRailTransaction = useCallback(
+		async (input: {
+			destination: string;
+			amount: number;
+			memo?: string;
+			reference?: string;
+			agentId?: string;
+		}) => {
+			const rail = await createRailTransactionFn({ data: input });
+			setRailTransactions((prev) => [rail, ...prev]);
+			return rail;
+		},
+		[],
+	);
+
+	const setRailTransactionStatus = useCallback(
+		async (id: string, status: RailStatus, detail?: string) => {
+			const rail = await setRailTransactionStatusFn({
+				data: { id, status, detail },
+			});
+			setRailTransactions((prev) =>
+				prev.map((entry) => (entry.id === rail.id ? rail : entry)),
+			);
+			return rail;
 		},
 		[],
 	);
@@ -366,6 +414,7 @@ export function AppStoreProvider({
 			invoices,
 			subscriptions,
 			payouts,
+			railTransactions,
 			posts,
 			agents,
 			apiKeys,
@@ -378,6 +427,8 @@ export function AppStoreProvider({
 			startSubscriptionCheckout,
 			cancelSubscription,
 			requestPayout,
+			addRailTransaction,
+			setRailTransactionStatus,
 			addPost,
 			addReply,
 			addAgent,
@@ -399,6 +450,7 @@ export function AppStoreProvider({
 			invoices,
 			subscriptions,
 			payouts,
+			railTransactions,
 			posts,
 			agents,
 			apiKeys,
@@ -411,6 +463,8 @@ export function AppStoreProvider({
 			startSubscriptionCheckout,
 			cancelSubscription,
 			requestPayout,
+			addRailTransaction,
+			setRailTransactionStatus,
 			addPost,
 			addReply,
 			addAgent,

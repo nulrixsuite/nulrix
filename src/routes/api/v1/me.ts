@@ -1,3 +1,4 @@
+import { feePercentLabel } from "@nulrix/core";
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticate, json } from "../../../server/api-auth";
 import { ensureNostrIdentity } from "../../../server/nostr/identity";
@@ -30,6 +31,10 @@ export const Route = createFileRoute("/api/v1/me")({
 							seats: caller.plan.limits.seats,
 							audit_retention_days: caller.plan.limits.auditRetentionDays,
 							audit_export: caller.plan.limits.auditExport,
+							transaction_fee_bps: caller.plan.limits.transactionFeeBps,
+							transaction_fee_percent: feePercentLabel(
+								caller.plan.limits.transactionFeeBps,
+							),
 						},
 					},
 					key: {

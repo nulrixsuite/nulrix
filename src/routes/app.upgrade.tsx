@@ -1,4 +1,10 @@
-import { getPlan, PLAN_IDS, PLANS, planPriceLabel } from "@nulrix/core";
+import {
+	feePercentLabel,
+	getPlan,
+	PLAN_IDS,
+	PLANS,
+	planPriceLabel,
+} from "@nulrix/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { CheckIcon, CloseIcon } from "../components/icons";
@@ -112,8 +118,10 @@ function UpgradePage() {
 							<p className="mt-1 max-w-xl text-sm leading-relaxed">
 								{current.blurb}{" "}
 								{current.limits.requestsPerMinute.toLocaleString()} API requests
-								/ minute per key, {current.limits.apps} registry apps, and{" "}
-								{current.limits.auditRetentionDays}-day audit history.
+								/ minute per key, {current.limits.apps} registry apps,{" "}
+								{current.limits.auditRetentionDays}-day audit history, and a{" "}
+								{feePercentLabel(current.limits.transactionFeeBps)} fee on
+								routed agent transactions.
 							</p>
 						</div>
 					</div>
@@ -251,8 +259,10 @@ function UpgradePage() {
 						Team includes up to {PLANS.team.limits.seats} seats,{" "}
 						{PLANS.team.limits.apps} registry apps,{" "}
 						{PLANS.team.limits.requestsPerMinute.toLocaleString()} API requests
-						/ minute per key, and {PLANS.team.limits.auditRetentionDays}-day
-						audit history with CSV export.
+						/ minute per key, {PLANS.team.limits.auditRetentionDays}-day audit
+						history with CSV export, and a{" "}
+						{feePercentLabel(PLANS.team.limits.transactionFeeBps)} fee on routed
+						agent transactions.
 					</p>
 				</Card>
 			</div>

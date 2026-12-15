@@ -9,6 +9,8 @@ export type WorkspaceEventType =
 	| "invoice.updated"
 	| "subscription.updated"
 	| "payout.requested"
+	| "rail.created"
+	| "rail.updated"
 	| "agent.created"
 	| "agent.updated"
 	| "api_key.created"

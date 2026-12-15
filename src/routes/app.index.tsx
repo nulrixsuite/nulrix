@@ -44,7 +44,8 @@ const stageMeta: Array<{
 ];
 
 function Overview() {
-	const { inbox, agents, invoices, payouts, profile } = useAppStore();
+	const { inbox, agents, invoices, payouts, railTransactions, profile } =
+		useAppStore();
 	const { open } = useRail();
 
 	const queue = inbox.filter(
@@ -55,7 +56,7 @@ function Overview() {
 	).length;
 	const pausedAgents = agents.length - activeAgents;
 	const acked = inbox.filter((item) => item.status === "acked").length;
-	const balance = availableBalance(invoices, payouts);
+	const balance = availableBalance(invoices, payouts, railTransactions);
 
 	const stats = [
 		{

@@ -143,6 +143,36 @@ export type Payout = {
 	createdAt: string;
 };
 
+export type RailStatus = "pending" | "settled" | "failed" | "refunded";
+export type RailDirection = "outgoing" | "incoming";
+
+export type RailTransaction = {
+	id: string;
+	direction: RailDirection;
+	sourceAddress: string;
+	destination: string;
+	agentId: string | null;
+	memo: string;
+	reference: string;
+	amount: number;
+	fee: number;
+	net: number;
+	feeBps: number;
+	feePercent: string;
+	currency: string;
+	status: RailStatus;
+	detail: string;
+	createdAt: string;
+	settledAt: string | null;
+};
+
+export type RailBalanceEntry = {
+	direction: RailDirection;
+	status: string;
+	amount?: number;
+	net?: number;
+};
+
 export type ActivityEntry = {
 	id: string;
 	action: string;
@@ -166,6 +196,7 @@ export type WorkspaceSnapshot = {
 	invoices: Invoice[];
 	subscriptions: Subscription[];
 	payouts: Payout[];
+	railTransactions: RailTransaction[];
 	agents: Agent[];
 	apiKeys: ApiKey[];
 	posts: Post[];
@@ -187,6 +218,7 @@ export function formatNumber(value: number) {
 export function availableBalance(
 	invoices: Array<{ status: string; amount: number }>,
 	payouts: Array<{ status: string; amount: number }>,
+	rails: RailBalanceEntry[] = [],
 ) {
 	const finished = invoices
 		.filter((entry) => entry.status === "finished")
@@ -194,7 +226,22 @@ export function availableBalance(
 	const requested = payouts
 		.filter((entry) => entry.status === "requested")
 		.reduce((total, entry) => total + entry.amount, 0);
-	return Math.max(0, Number((finished - requested).toFixed(2)));
+	const outgoing = rails
+		.filter(
+			(entry) =>
+				entry.direction === "outgoing" &&
+				(entry.status === "pending" || entry.status === "settled"),
+		)
+		.reduce((total, entry) => total + (entry.amount ?? 0), 0);
+	const incoming = rails
+		.filter(
+			(entry) => entry.direction === "incoming" && entry.status === "settled",
+		)
+		.reduce((total, entry) => total + (entry.net ?? 0), 0);
+	return Math.max(
+		0,
+		Number((finished + incoming - requested - outgoing).toFixed(2)),
+	);
 }
 
 let dayFormat: Intl.DateTimeFormat | null = null;

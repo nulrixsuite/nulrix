@@ -45,6 +45,8 @@ const ACTIVITY_LABELS: Record<string, string> = {
 	"invoice.status": "Invoice status changed",
 	"invoice.provider_status": "Payment provider update",
 	"payout.requested": "Payout requested",
+	"rail.created": "Rail transaction created",
+	"rail.status": "Rail transaction status changed",
 	"agent.created": "Agent added",
 	"agent.status": "Agent status changed",
 	"agent.scopes": "Agent scopes changed",

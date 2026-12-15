@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
-import { availableBalance } from "../lib/data";
+import { and, eq, inArray } from "drizzle-orm";
+import { availableBalance, type RailBalanceEntry } from "../lib/data";
 import { recordAudit } from "./audit";
 import { db } from "./db";
 import { recordEvent } from "./events";
-import { invoice, payout } from "./schema";
+import { invoice, payout, railTransaction } from "./schema";
 
 export class PayoutError extends Error {
 	constructor(
@@ -62,6 +62,42 @@ export async function createPayout(input: {
 			.select({ status: payout.status, amountCents: payout.amountCents })
 			.from(payout)
 			.where(eq(payout.userId, input.userId));
+		const outgoingRails = await tx
+			.select({
+				status: railTransaction.status,
+				amountCents: railTransaction.amountCents,
+			})
+			.from(railTransaction)
+			.where(
+				and(
+					eq(railTransaction.userId, input.userId),
+					inArray(railTransaction.status, ["pending", "settled"]),
+				),
+			);
+		const incomingRails = await tx
+			.select({
+				status: railTransaction.status,
+				netCents: railTransaction.netCents,
+			})
+			.from(railTransaction)
+			.where(
+				and(
+					eq(railTransaction.recipientUserId, input.userId),
+					eq(railTransaction.status, "settled"),
+				),
+			);
+		const rails: RailBalanceEntry[] = [
+			...outgoingRails.map((entry) => ({
+				direction: "outgoing" as const,
+				status: entry.status,
+				amount: entry.amountCents / 100,
+			})),
+			...incomingRails.map((entry) => ({
+				direction: "incoming" as const,
+				status: entry.status,
+				net: entry.netCents / 100,
+			})),
+		];
 		const balance = availableBalance(
 			invoiceRows.map((entry) => ({
 				status: entry.status,
@@ -71,6 +107,7 @@ export async function createPayout(input: {
 				status: entry.status,
 				amount: entry.amountCents / 100,
 			})),
+			rails,
 		);
 		if (amount > balance) {
 			throw new PayoutError("That is more than your available balance.", 409);

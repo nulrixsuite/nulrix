@@ -31,6 +31,8 @@ import { Route as ApiV1AgentsRouteImport } from './routes/api/v1/agents'
 import { Route as ApiV1AppsRouteImport } from './routes/api/v1/apps'
 import { Route as ApiV1KeysRouteImport } from './routes/api/v1/keys'
 import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
+import { Route as ApiV1RailsFeesRouteImport } from './routes/api/v1/rails/fees'
+import { Route as ApiV1RailsTransactionsRouteImport } from './routes/api/v1/rails/transactions'
 import { Route as ApiV1SubscriptionsRouteImport } from './routes/api/v1/subscriptions'
 import { Route as ApiWebhooksNowpaymentsRouteImport } from './routes/api/webhooks/nowpayments'
 import { Route as ApiV1AgentsIdRouteImport } from './routes/api/v1/agents/$id'
@@ -38,6 +40,7 @@ import { Route as ApiV1AppsSlugRouteImport } from './routes/api/v1/apps/$slug'
 import { Route as ApiV1InboxIntentsRouteImport } from './routes/api/v1/inbox/intents'
 import { Route as ApiV1KeysIdRouteImport } from './routes/api/v1/keys/$id'
 import { Route as ApiV1MeshPostsRouteImport } from './routes/api/v1/mesh/posts'
+import { Route as ApiV1RailsTransactionsIdRouteImport } from './routes/api/v1/rails/transactions/$id'
 import { Route as ApiV1SubscriptionsIdRouteImport } from './routes/api/v1/subscriptions/$id'
 import { Route as ApiV1WalletInvoicesRouteImport } from './routes/api/v1/wallet/invoices'
 import { Route as ApiV1WalletPayoutsRouteImport } from './routes/api/v1/wallet/payouts'
@@ -160,6 +163,16 @@ const ApiV1MeRoute = ApiV1MeRouteImport.update({
   path: '/api/v1/me',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1RailsFeesRoute = ApiV1RailsFeesRouteImport.update({
+  id: '/api/v1/rails/fees',
+  path: '/api/v1/rails/fees',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1RailsTransactionsRoute = ApiV1RailsTransactionsRouteImport.update({
+  id: '/api/v1/rails/transactions',
+  path: '/api/v1/rails/transactions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1SubscriptionsRoute = ApiV1SubscriptionsRouteImport.update({
   id: '/api/v1/subscriptions',
   path: '/api/v1/subscriptions',
@@ -195,6 +208,12 @@ const ApiV1MeshPostsRoute = ApiV1MeshPostsRouteImport.update({
   path: '/api/v1/mesh/posts',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1RailsTransactionsIdRoute =
+  ApiV1RailsTransactionsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiV1RailsTransactionsRoute,
+  } as any)
 const ApiV1SubscriptionsIdRoute = ApiV1SubscriptionsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -275,6 +294,8 @@ export interface FileRoutesByFullPath {
   '/api/v1/apps': typeof ApiV1AppsRouteWithChildren
   '/api/v1/keys': typeof ApiV1KeysRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/rails/fees': typeof ApiV1RailsFeesRoute
+  '/api/v1/rails/transactions': typeof ApiV1RailsTransactionsRouteWithChildren
   '/api/v1/subscriptions': typeof ApiV1SubscriptionsRouteWithChildren
   '/api/webhooks/nowpayments': typeof ApiWebhooksNowpaymentsRoute
   '/api/v1/agents/$id': typeof ApiV1AgentsIdRoute
@@ -282,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
   '/api/v1/keys/$id': typeof ApiV1KeysIdRoute
   '/api/v1/mesh/posts': typeof ApiV1MeshPostsRouteWithChildren
+  '/api/v1/rails/transactions/$id': typeof ApiV1RailsTransactionsIdRoute
   '/api/v1/subscriptions/$id': typeof ApiV1SubscriptionsIdRoute
   '/api/v1/wallet/invoices': typeof ApiV1WalletInvoicesRouteWithChildren
   '/api/v1/wallet/payouts': typeof ApiV1WalletPayoutsRouteWithChildren
@@ -316,6 +338,8 @@ export interface FileRoutesByTo {
   '/api/v1/apps': typeof ApiV1AppsRouteWithChildren
   '/api/v1/keys': typeof ApiV1KeysRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/rails/fees': typeof ApiV1RailsFeesRoute
+  '/api/v1/rails/transactions': typeof ApiV1RailsTransactionsRouteWithChildren
   '/api/v1/subscriptions': typeof ApiV1SubscriptionsRouteWithChildren
   '/api/webhooks/nowpayments': typeof ApiWebhooksNowpaymentsRoute
   '/api/v1/agents/$id': typeof ApiV1AgentsIdRoute
@@ -323,6 +347,7 @@ export interface FileRoutesByTo {
   '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
   '/api/v1/keys/$id': typeof ApiV1KeysIdRoute
   '/api/v1/mesh/posts': typeof ApiV1MeshPostsRouteWithChildren
+  '/api/v1/rails/transactions/$id': typeof ApiV1RailsTransactionsIdRoute
   '/api/v1/subscriptions/$id': typeof ApiV1SubscriptionsIdRoute
   '/api/v1/wallet/invoices': typeof ApiV1WalletInvoicesRouteWithChildren
   '/api/v1/wallet/payouts': typeof ApiV1WalletPayoutsRouteWithChildren
@@ -359,6 +384,8 @@ export interface FileRoutesById {
   '/api/v1/apps': typeof ApiV1AppsRouteWithChildren
   '/api/v1/keys': typeof ApiV1KeysRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
+  '/api/v1/rails/fees': typeof ApiV1RailsFeesRoute
+  '/api/v1/rails/transactions': typeof ApiV1RailsTransactionsRouteWithChildren
   '/api/v1/subscriptions': typeof ApiV1SubscriptionsRouteWithChildren
   '/api/webhooks/nowpayments': typeof ApiWebhooksNowpaymentsRoute
   '/api/v1/agents/$id': typeof ApiV1AgentsIdRoute
@@ -366,6 +393,7 @@ export interface FileRoutesById {
   '/api/v1/inbox/intents': typeof ApiV1InboxIntentsRouteWithChildren
   '/api/v1/keys/$id': typeof ApiV1KeysIdRoute
   '/api/v1/mesh/posts': typeof ApiV1MeshPostsRouteWithChildren
+  '/api/v1/rails/transactions/$id': typeof ApiV1RailsTransactionsIdRoute
   '/api/v1/subscriptions/$id': typeof ApiV1SubscriptionsIdRoute
   '/api/v1/wallet/invoices': typeof ApiV1WalletInvoicesRouteWithChildren
   '/api/v1/wallet/payouts': typeof ApiV1WalletPayoutsRouteWithChildren
@@ -403,6 +431,8 @@ export interface FileRouteTypes {
     | '/api/v1/apps'
     | '/api/v1/keys'
     | '/api/v1/me'
+    | '/api/v1/rails/fees'
+    | '/api/v1/rails/transactions'
     | '/api/v1/subscriptions'
     | '/api/webhooks/nowpayments'
     | '/api/v1/agents/$id'
@@ -410,6 +440,7 @@ export interface FileRouteTypes {
     | '/api/v1/inbox/intents'
     | '/api/v1/keys/$id'
     | '/api/v1/mesh/posts'
+    | '/api/v1/rails/transactions/$id'
     | '/api/v1/subscriptions/$id'
     | '/api/v1/wallet/invoices'
     | '/api/v1/wallet/payouts'
@@ -444,6 +475,8 @@ export interface FileRouteTypes {
     | '/api/v1/apps'
     | '/api/v1/keys'
     | '/api/v1/me'
+    | '/api/v1/rails/fees'
+    | '/api/v1/rails/transactions'
     | '/api/v1/subscriptions'
     | '/api/webhooks/nowpayments'
     | '/api/v1/agents/$id'
@@ -451,6 +484,7 @@ export interface FileRouteTypes {
     | '/api/v1/inbox/intents'
     | '/api/v1/keys/$id'
     | '/api/v1/mesh/posts'
+    | '/api/v1/rails/transactions/$id'
     | '/api/v1/subscriptions/$id'
     | '/api/v1/wallet/invoices'
     | '/api/v1/wallet/payouts'
@@ -486,6 +520,8 @@ export interface FileRouteTypes {
     | '/api/v1/apps'
     | '/api/v1/keys'
     | '/api/v1/me'
+    | '/api/v1/rails/fees'
+    | '/api/v1/rails/transactions'
     | '/api/v1/subscriptions'
     | '/api/webhooks/nowpayments'
     | '/api/v1/agents/$id'
@@ -493,6 +529,7 @@ export interface FileRouteTypes {
     | '/api/v1/inbox/intents'
     | '/api/v1/keys/$id'
     | '/api/v1/mesh/posts'
+    | '/api/v1/rails/transactions/$id'
     | '/api/v1/subscriptions/$id'
     | '/api/v1/wallet/invoices'
     | '/api/v1/wallet/payouts'
@@ -521,6 +558,8 @@ export interface RootRouteChildren {
   ApiV1AppsRoute: typeof ApiV1AppsRouteWithChildren
   ApiV1KeysRoute: typeof ApiV1KeysRouteWithChildren
   ApiV1MeRoute: typeof ApiV1MeRoute
+  ApiV1RailsFeesRoute: typeof ApiV1RailsFeesRoute
+  ApiV1RailsTransactionsRoute: typeof ApiV1RailsTransactionsRouteWithChildren
   ApiV1SubscriptionsRoute: typeof ApiV1SubscriptionsRouteWithChildren
   ApiWebhooksNowpaymentsRoute: typeof ApiWebhooksNowpaymentsRoute
   ApiV1InboxIntentsRoute: typeof ApiV1InboxIntentsRouteWithChildren
@@ -685,6 +724,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1MeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/rails/fees': {
+      id: '/api/v1/rails/fees'
+      path: '/api/v1/rails/fees'
+      fullPath: '/api/v1/rails/fees'
+      preLoaderRoute: typeof ApiV1RailsFeesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/rails/transactions': {
+      id: '/api/v1/rails/transactions'
+      path: '/api/v1/rails/transactions'
+      fullPath: '/api/v1/rails/transactions'
+      preLoaderRoute: typeof ApiV1RailsTransactionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/subscriptions': {
       id: '/api/v1/subscriptions'
       path: '/api/v1/subscriptions'
@@ -782,6 +835,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/v1/mesh/posts/$id'
       preLoaderRoute: typeof ApiV1MeshPostsIdRouteImport
       parentRoute: typeof ApiV1MeshPostsRoute
+    }
+    '/api/v1/rails/transactions/$id': {
+      id: '/api/v1/rails/transactions/$id'
+      path: '/$id'
+      fullPath: '/api/v1/rails/transactions/$id'
+      preLoaderRoute: typeof ApiV1RailsTransactionsIdRouteImport
+      parentRoute: typeof ApiV1RailsTransactionsRoute
     }
     '/api/v1/wallet/invoices/$id': {
       id: '/api/v1/wallet/invoices/$id'
@@ -933,6 +993,20 @@ const ApiV1MeshPostsRouteWithChildren = ApiV1MeshPostsRoute._addFileChildren(
   ApiV1MeshPostsRouteChildren,
 )
 
+interface ApiV1RailsTransactionsRouteChildren {
+  ApiV1RailsTransactionsIdRoute: typeof ApiV1RailsTransactionsIdRoute
+}
+
+const ApiV1RailsTransactionsRouteChildren: ApiV1RailsTransactionsRouteChildren =
+  {
+    ApiV1RailsTransactionsIdRoute: ApiV1RailsTransactionsIdRoute,
+  }
+
+const ApiV1RailsTransactionsRouteWithChildren =
+  ApiV1RailsTransactionsRoute._addFileChildren(
+    ApiV1RailsTransactionsRouteChildren,
+  )
+
 interface ApiV1WalletInvoicesIdRouteChildren {
   ApiV1WalletInvoicesIdPaymentLinkRoute: typeof ApiV1WalletInvoicesIdPaymentLinkRoute
 }
@@ -983,6 +1057,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1AppsRoute: ApiV1AppsRouteWithChildren,
   ApiV1KeysRoute: ApiV1KeysRouteWithChildren,
   ApiV1MeRoute: ApiV1MeRoute,
+  ApiV1RailsFeesRoute: ApiV1RailsFeesRoute,
+  ApiV1RailsTransactionsRoute: ApiV1RailsTransactionsRouteWithChildren,
   ApiV1SubscriptionsRoute: ApiV1SubscriptionsRouteWithChildren,
   ApiWebhooksNowpaymentsRoute: ApiWebhooksNowpaymentsRoute,
   ApiV1InboxIntentsRoute: ApiV1InboxIntentsRouteWithChildren,
