@@ -27,7 +27,7 @@ key is spelled `TURSO_DATABSE_URI` in the existing bundle.
 
 ```bash
 pnpm install
-pnpm dev        # http://localhost:3000
+pnpm dev        # http://localhost:3006
 ```
 
 ## Scripts

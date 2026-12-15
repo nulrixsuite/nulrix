@@ -6,7 +6,7 @@ try {
 
 export const env = {
 	betterAuthSecret: process.env.BETTER_AUTH_SECRET ?? "",
-	betterAuthUrl: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+	betterAuthUrl: process.env.BETTER_AUTH_URL ?? "http://localhost:3006",
 	databaseUrl:
 		process.env.TURSO_DATABSE_URI ??
 		process.env.DATABASE_URL ??
