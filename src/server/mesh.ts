@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "./db";
 import { recordEvent } from "./events";
+import { nostrClient } from "./nostr/client";
+import { pubkeyHexToNpub } from "./nostr/crypto";
 import type { Pagination } from "./pagination";
 import { post, reply } from "./schema";
 
@@ -32,16 +34,22 @@ export async function createPost(input: {
 	npub: string;
 	content: unknown;
 }): Promise<typeof post.$inferSelect> {
+	const content = parseContent(input.content, "Post");
+	const event = await nostrClient(input.userId).publish({
+		kind: 1,
+		tags: [["t", "mesh"]],
+		content,
+	});
 	const row: typeof post.$inferSelect = {
 		id: `post-${randomUUID().slice(0, 8)}`,
 		userId: input.userId,
 		author: input.author,
-		npub: input.npub,
-		content: parseContent(input.content, "Post"),
+		npub: pubkeyHexToNpub(event.pubkey) ?? input.npub,
+		content,
 		tags: JSON.stringify(["note"]),
 		boosts: 0,
 		zaps: 0,
-		nostrEventId: null,
+		nostrEventId: event.id,
 		createdAt: new Date(),
 	};
 	await db.insert(post).values(row);
@@ -61,21 +69,30 @@ export async function createReply(input: {
 	content: unknown;
 }): Promise<typeof reply.$inferSelect> {
 	const [parent] = await db
-		.select({ id: post.id })
+		.select({ id: post.id, nostrEventId: post.nostrEventId })
 		.from(post)
 		.where(and(eq(post.id, input.postId), eq(post.userId, input.userId)))
 		.limit(1);
 	if (!parent) {
 		throw new MeshError("Post not found.", 404);
 	}
+	const content = parseContent(input.content, "Reply");
+	const event = await nostrClient(input.userId).publish({
+		kind: 1,
+		tags: [
+			["e", parent.nostrEventId ?? parent.id],
+			["t", "mesh"],
+		],
+		content,
+	});
 	const row: typeof reply.$inferSelect = {
 		id: `reply-${randomUUID().slice(0, 8)}`,
 		postId: input.postId,
 		userId: input.userId,
 		author: input.author,
-		npub: input.npub,
-		content: parseContent(input.content, "Reply"),
-		nostrEventId: null,
+		npub: pubkeyHexToNpub(event.pubkey) ?? input.npub,
+		content,
+		nostrEventId: event.id,
 		createdAt: new Date(),
 	};
 	await db.insert(reply).values(row);
@@ -94,6 +111,7 @@ export function serializeReply(row: typeof reply.$inferSelect) {
 		author: row.author,
 		npub: row.npub,
 		content: row.content,
+		nostr_event_id: row.nostrEventId,
 		created_at: row.createdAt?.toISOString() ?? null,
 	};
 }
@@ -119,6 +137,7 @@ export function serializePost(
 		tags,
 		boosts: row.boosts,
 		zaps: row.zaps,
+		nostr_event_id: row.nostrEventId,
 		created_at: row.createdAt?.toISOString() ?? null,
 		replies: replies.map(serializeReply),
 	};
