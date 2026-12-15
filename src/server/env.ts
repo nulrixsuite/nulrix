@@ -25,6 +25,7 @@ export const env = {
 		process.env.AGENTID_CLIENT ?? process.env.AGENTID_CLIENT_ID ?? "",
 	agentIdClientSecret:
 		process.env.AGENTID_SECRET ?? process.env.AGENTID_CLIENT_SECRET ?? "",
+	nulrixMek: process.env.NULRIX_MEK ?? "",
 	isProduction: process.env.NODE_ENV === "production",
 };
 
