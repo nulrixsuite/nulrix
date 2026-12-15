@@ -181,6 +181,7 @@ export const intent = sqliteTable(
 		payload: text("payload").notNull().default("{}"),
 		status: text("status").notNull().default("received"),
 		lease: text("lease").notNull().default("claimable"),
+		nostrEventId: text("nostr_event_id"),
 		createdAt: timestamp("created_at"),
 		updatedAt: timestamp("updated_at"),
 	},
@@ -316,6 +317,7 @@ export const post = sqliteTable(
 		tags: text("tags").notNull().default("[]"),
 		boosts: integer("boosts").notNull().default(0),
 		zaps: integer("zaps").notNull().default(0),
+		nostrEventId: text("nostr_event_id"),
 		createdAt: timestamp("created_at"),
 	},
 	(table) => [index("post_user_idx").on(table.userId)],
@@ -334,10 +336,57 @@ export const reply = sqliteTable(
 		author: text("author").notNull(),
 		npub: text("npub").notNull().default(""),
 		content: text("content").notNull(),
+		nostrEventId: text("nostr_event_id"),
 		createdAt: timestamp("created_at"),
 	},
 	(table) => [index("reply_post_idx").on(table.postId)],
 );
+
+export const nostrIdentity = sqliteTable("nostr_identity", {
+	userId: text("user_id")
+		.primaryKey()
+		.references(() => user.id, { onDelete: "cascade" }),
+	pubkey: text("pubkey").notNull().unique(),
+	npub: text("npub").notNull().unique(),
+	keyCiphertext: text("key_ciphertext").notNull(),
+	derivation: text("derivation").notNull().default("hkdf-sha256/v1"),
+	createdAt: timestamp("created_at"),
+	updatedAt: timestamp("updated_at"),
+});
+
+export const nostrEvent = sqliteTable(
+	"nostr_event",
+	{
+		id: text("id").primaryKey(),
+		kind: integer("kind").notNull(),
+		pubkey: text("pubkey").notNull(),
+		createdAt: integer("created_at").notNull(),
+		content: text("content").notNull().default(""),
+		tags: text("tags").notNull().default("[]"),
+		sig: text("sig").notNull(),
+		ownerUserId: text("owner_user_id").references(() => user.id, {
+			onDelete: "set null",
+		}),
+		receivedAt: timestamp("received_at"),
+	},
+	(table) => [
+		index("nostr_event_pubkey_idx").on(table.pubkey, table.createdAt),
+		index("nostr_event_kind_idx").on(table.kind, table.createdAt),
+	],
+);
+
+export const wallet = sqliteTable("wallet", {
+	id: text("id").primaryKey(),
+	userId: text("user_id")
+		.notNull()
+		.unique()
+		.references(() => user.id, { onDelete: "cascade" }),
+	address: text("address").notNull().unique(),
+	publicKey: text("public_key").notNull(),
+	derivation: text("derivation").notNull().default("hkdf-sha256/v1"),
+	createdAt: timestamp("created_at"),
+	updatedAt: timestamp("updated_at"),
+});
 
 export const schema = {
 	user,
@@ -358,4 +407,7 @@ export const schema = {
 	idempotencyKey,
 	post,
 	reply,
+	nostrIdentity,
+	nostrEvent,
+	wallet,
 };

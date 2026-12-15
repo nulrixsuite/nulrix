@@ -41,6 +41,7 @@ export async function createPost(input: {
 		tags: JSON.stringify(["note"]),
 		boosts: 0,
 		zaps: 0,
+		nostrEventId: null,
 		createdAt: new Date(),
 	};
 	await db.insert(post).values(row);
@@ -74,6 +75,7 @@ export async function createReply(input: {
 		author: input.author,
 		npub: input.npub,
 		content: parseContent(input.content, "Reply"),
+		nostrEventId: null,
 		createdAt: new Date(),
 	};
 	await db.insert(reply).values(row);
