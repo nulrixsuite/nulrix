@@ -1,0 +1,26 @@
+{
+	"name": "@nulrix/core",
+	"version": "0.1.0",
+	"description": "Nostr primitives, scopes, and plan definitions shared by Nulrix apps, SDK, and CLI.",
+	"license": "AGPL-3.0-only",
+	"type": "module",
+	"sideEffects": false,
+	"files": ["dist", "README.md"],
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js",
+			"default": "./dist/index.js"
+		}
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json"
+	},
+	"dependencies": {
+		"@noble/ciphers": "2.5.0",
+		"@noble/curves": "2.5.0",
+		"@noble/hashes": "2.5.0"
+	}
+}

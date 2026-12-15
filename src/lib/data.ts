@@ -19,24 +19,10 @@ export type KeyStatus = "active" | "revoked";
 export type SubscriptionStatus = "active" | "past_due" | "canceled" | "paused";
 export type SubscriptionInterval = "month" | "year";
 
-export const ALL_SCOPES = [
-	"auth:*",
-	"inbox:read",
-	"inbox:write",
-	"wallet:pay",
-	"wallet:manage",
-	"mesh:read",
-	"mesh:write",
-] as const;
+import type { Scope } from "@nulrix/core";
 
-export type Scope = (typeof ALL_SCOPES)[number];
-
-export function isScope(value: unknown): value is Scope {
-	return (
-		typeof value === "string" &&
-		(ALL_SCOPES as readonly string[]).includes(value)
-	);
-}
+export { ALL_SCOPES, isScope } from "@nulrix/core";
+export type { Scope };
 
 export type InboxItem = {
 	id: string;

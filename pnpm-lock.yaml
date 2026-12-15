@@ -184,6 +184,12 @@ importers:
       '@noble/hashes':
         specifier: 2.5.0
         version: 2.5.0
+      '@nulrix/core':
+        specifier: workspace:*
+        version: link:packages/core
+      '@nulrix/registry':
+        specifier: workspace:*
+        version: link:packages/registry
       '@tailwindcss/vite':
         specifier: ^4.1.18
         version: 4.3.5(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
@@ -254,6 +260,24 @@ importers:
       vite:
         specifier: ^8.0.0
         version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)
+
+  packages/core:
+    dependencies:
+      '@noble/ciphers':
+        specifier: 2.5.0
+        version: 2.5.0
+      '@noble/curves':
+        specifier: 2.5.0
+        version: 2.5.0
+      '@noble/hashes':
+        specifier: 2.5.0
+        version: 2.5.0
+
+  packages/registry:
+    dependencies:
+      '@nulrix/core':
+        specifier: workspace:*
+        version: link:../core
 
 packages:
 

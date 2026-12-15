@@ -1,12 +1,16 @@
 {
   "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": ["node_modules", "dist", "**/dist", ".data", ".output", ".wrangler"],
   "compilerOptions": {
     "target": "ES2022",
     "jsx": "react-jsx",
     "module": "ESNext",
     "paths": {
       "#/*": ["./src/*"],
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@nulrix/core": ["./packages/core/src/index.ts"],
+      "@nulrix/registry": ["./packages/registry/src/index.ts"],
+      "@nulrix/sdk": ["./packages/sdk/src/index.ts"]
     },
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["vite/client"],
