@@ -17,7 +17,10 @@ export type WorkspaceEventType =
 	| "settings.updated"
 	| "relay.updated"
 	| "post.created"
-	| "reply.created";
+	| "reply.created"
+	| "app.created"
+	| "app.updated"
+	| "app.published";
 
 export async function recordEvent(input: {
 	userId: string;

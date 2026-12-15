@@ -33,6 +33,9 @@ export function SiteHeader() {
 						<a href="/#pricing" className="hover:text-core">
 							Pricing
 						</a>
+						<Link to="/apps" className="hover:text-core">
+							Apps
+						</Link>
 						<Link to="/docs" className="hover:text-core">
 							Docs
 						</Link>
@@ -69,6 +72,7 @@ const footerGroups = [
 		label: "Developers",
 		links: [
 			{ label: "Docs", to: "/docs" as const },
+			{ label: "Apps", to: "/apps" as const },
 			{ label: "Plans", to: "/app/upgrade" as const },
 			{ label: "Agents", to: "/app/agents" as const },
 			{ label: "API keys", to: "/app/keys" as const },

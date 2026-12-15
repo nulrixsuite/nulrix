@@ -273,6 +273,55 @@ export const subscription = sqliteTable(
 	],
 );
 
+export const app = sqliteTable(
+	"app",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		slug: text("slug").notNull(),
+		name: text("name").notNull(),
+		description: text("description").notNull().default(""),
+		visibility: text("visibility").notNull().default("public"),
+		status: text("status").notNull().default("draft"),
+		category: text("category"),
+		tags: text("tags").notNull().default("[]"),
+		homepageUrl: text("homepage_url"),
+		repositoryUrl: text("repository_url"),
+		readme: text("readme").notNull().default(""),
+		latestVersion: text("latest_version"),
+		latestManifest: text("latest_manifest"),
+		createdAt: timestamp("created_at"),
+		updatedAt: timestamp("updated_at"),
+		publishedAt: nullableTimestamp("published_at"),
+	},
+	(table) => [
+		uniqueIndex("app_slug_idx").on(table.slug),
+		index("app_user_idx").on(table.userId),
+		index("app_registry_idx").on(table.status, table.visibility),
+	],
+);
+
+export const appRelease = sqliteTable(
+	"app_release",
+	{
+		id: text("id").primaryKey(),
+		appId: text("app_id")
+			.notNull()
+			.references(() => app.id, { onDelete: "cascade" }),
+		version: text("version").notNull(),
+		checksum: text("checksum").notNull(),
+		manifest: text("manifest").notNull(),
+		changelog: text("changelog").notNull().default(""),
+		publishedAt: timestamp("published_at"),
+	},
+	(table) => [
+		uniqueIndex("app_release_version_idx").on(table.appId, table.version),
+		index("app_release_app_idx").on(table.appId),
+	],
+);
+
 export const payout = sqliteTable(
 	"payout",
 	{
@@ -410,6 +459,8 @@ export const schema = {
 	paymentEvent,
 	workspaceEvent,
 	subscription,
+	app,
+	appRelease,
 	payout,
 	idempotencyKey,
 	post,

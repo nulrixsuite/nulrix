@@ -15,6 +15,7 @@ import {
 	type IconProps,
 	InboxIcon,
 	KeyIcon,
+	LayersIcon,
 	LogoMark,
 	MenuIcon,
 	MeshIcon,
@@ -36,7 +37,8 @@ type NavItem = {
 		| "/app/mesh"
 		| "/app/agents"
 		| "/app/keys"
-		| "/app/settings";
+		| "/app/settings"
+		| "/apps";
 	label: string;
 	icon: ComponentType<IconProps>;
 	exact: boolean;
@@ -89,6 +91,13 @@ const NAV: NavItem[] = [
 		section: "platform",
 	},
 	{
+		to: "/apps",
+		label: "Apps",
+		icon: LayersIcon,
+		exact: false,
+		section: "platform",
+	},
+	{
 		to: "/app/settings",
 		label: "Settings",
 		icon: SettingsIcon,
@@ -105,6 +114,7 @@ const TITLES: Record<string, string> = {
 	"/app/agents": "Agents",
 	"/app/keys": "API keys",
 	"/app/settings": "Settings",
+	"/apps": "Apps",
 	"/app/upgrade": "Plans",
 };
 

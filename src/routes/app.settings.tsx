@@ -55,6 +55,9 @@ const ACTIVITY_LABELS: Record<string, string> = {
 	"subscription.checkout": "Subscription checkout",
 	"subscription.activated": "Subscription activated",
 	"subscription.canceled": "Subscription canceled",
+	"app.created": "App draft created",
+	"app.updated": "App updated",
+	"app.published": "App release published",
 };
 
 function activityLabel(action: string) {
