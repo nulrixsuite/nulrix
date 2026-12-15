@@ -8,9 +8,17 @@ export default defineConfig({
 		observability: { enabled: true },
 		entrypoint: "@tanstack/react-start/server-entry",
 		env: {
-			API_RATE_LIMITER: bindings.rateLimit({
+			API_RATE_LIMITER_FREE: bindings.rateLimit({
 				namespace: "1201",
 				simple: { limit: 120, period: 60 },
+			}),
+			API_RATE_LIMITER_DEVELOPER: bindings.rateLimit({
+				namespace: "1202",
+				simple: { limit: 600, period: 60 },
+			}),
+			API_RATE_LIMITER_TEAM: bindings.rateLimit({
+				namespace: "1203",
+				simple: { limit: 3000, period: 60 },
 			}),
 			BETTER_AUTH_URL: bindings.text("https://app.nulrix.workers.dev"),
 			BETTER_AUTH_SECRET: bindings.secret(),

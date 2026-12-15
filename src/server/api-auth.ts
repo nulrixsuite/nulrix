@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
+import type { PlanDefinition } from "@nulrix/core";
 import { eq } from "drizzle-orm";
 import type { Scope } from "../lib/data";
 import { db } from "./db";
 import { ensureNostrIdentity } from "./nostr/identity";
+import { getPlanForUser } from "./plans";
 import { apiKey, user } from "./schema";
 
 export type ApiCaller = {
@@ -13,6 +15,7 @@ export type ApiCaller = {
 	keyId: string;
 	keyName: string;
 	scopes: Scope[];
+	plan: PlanDefinition;
 };
 
 export function json(
@@ -39,52 +42,76 @@ export function apiError(
 }
 
 const RATE_WINDOW_MS = 60_000;
-const RATE_LIMIT = 120;
 const LAST_USED_THROTTLE_MS = 60_000;
 const buckets = new Map<string, { count: number; resetAt: number }>();
 
 type LimitState =
-	| { ok: true; remaining: number; resetAt: number }
-	| { ok: false; remaining: number; resetAt: number };
+	| { ok: true; remaining: number; resetAt: number; limit: number }
+	| { ok: false; remaining: number; resetAt: number; limit: number };
 
-async function sharedLimit(keyId: string): Promise<LimitState | null> {
+const LIMITER_BY_PLAN = {
+	free: "API_RATE_LIMITER_FREE",
+	developer: "API_RATE_LIMITER_DEVELOPER",
+	team: "API_RATE_LIMITER_TEAM",
+} as const;
+
+async function sharedLimit(
+	keyId: string,
+	plan: PlanDefinition,
+): Promise<LimitState | null> {
 	try {
 		const { env } = await import("cloudflare:workers");
-		const limiter = env.API_RATE_LIMITER;
+		const limiter = env[LIMITER_BY_PLAN[plan.id]] as
+			| { limit(input: { key: string }): Promise<{ success: boolean }> }
+			| undefined;
 		if (!limiter) return null;
-		const { success } = await limiter.limit({ key: keyId });
+		const { success } = await limiter.limit({
+			key: `${keyId}:${plan.id}`,
+		});
 		const resetAt = Date.now() + RATE_WINDOW_MS;
+		const limit = plan.limits.requestsPerMinute;
 		return success
-			? { ok: true, remaining: RATE_LIMIT - 1, resetAt }
-			: { ok: false, remaining: 0, resetAt };
+			? { ok: true, remaining: limit - 1, resetAt, limit }
+			: { ok: false, remaining: 0, resetAt, limit };
 	} catch {
 		return null;
 	}
 }
 
-async function takeToken(keyId: string): Promise<LimitState> {
-	const shared = await sharedLimit(keyId);
+async function takeToken(
+	keyId: string,
+	plan: PlanDefinition,
+): Promise<LimitState> {
+	const shared = await sharedLimit(keyId, plan);
 	if (shared) return shared;
+	const limit = plan.limits.requestsPerMinute;
+	const bucketKey = `${keyId}:${plan.id}`;
 	const now = Date.now();
 	if (buckets.size > 10_000) {
 		for (const [id, entry] of buckets) {
 			if (entry.resetAt <= now) buckets.delete(id);
 		}
 	}
-	const bucket = buckets.get(keyId);
+	const bucket = buckets.get(bucketKey);
 	if (!bucket || bucket.resetAt <= now) {
 		const resetAt = now + RATE_WINDOW_MS;
-		buckets.set(keyId, { count: 1, resetAt });
-		return { ok: true as const, remaining: RATE_LIMIT - 1, resetAt };
+		buckets.set(bucketKey, { count: 1, resetAt });
+		return { ok: true as const, remaining: limit - 1, resetAt, limit };
 	}
-	if (bucket.count >= RATE_LIMIT) {
-		return { ok: false as const, remaining: 0, resetAt: bucket.resetAt };
+	if (bucket.count >= limit) {
+		return {
+			ok: false as const,
+			remaining: 0,
+			resetAt: bucket.resetAt,
+			limit,
+		};
 	}
 	bucket.count += 1;
 	return {
 		ok: true as const,
-		remaining: RATE_LIMIT - bucket.count,
+		remaining: limit - bucket.count,
 		resetAt: bucket.resetAt,
+		limit,
 	};
 }
 
@@ -119,7 +146,8 @@ export async function authenticate(
 	if (scope && !scopes.includes(scope)) {
 		return apiError(`This key is missing the ${scope} scope.`, 403);
 	}
-	const limit = await takeToken(key.id);
+	const plan = await getPlanForUser(key.userId);
+	const limit = await takeToken(key.id, plan);
 	if (!limit.ok) {
 		const retryAfter = Math.max(
 			1,
@@ -127,9 +155,10 @@ export async function authenticate(
 		);
 		return apiError("Rate limit exceeded. Retry shortly.", 429, {
 			"retry-after": String(retryAfter),
-			"ratelimit-limit": String(RATE_LIMIT),
+			"ratelimit-limit": String(limit.limit),
 			"ratelimit-remaining": "0",
 			"ratelimit-reset": String(retryAfter),
+			"ratelimit-plan": plan.id,
 		});
 	}
 	const [account] = await db
@@ -156,5 +185,6 @@ export async function authenticate(
 		keyId: key.id,
 		keyName: key.name,
 		scopes,
+		plan,
 	};
 }

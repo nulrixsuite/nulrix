@@ -21,6 +21,17 @@ export const Route = createFileRoute("/api/v1/me")({
 					npub: identity.npub,
 					pubkey: identity.pubkey,
 					wallet: serializeWallet(wallet),
+					plan: {
+						id: caller.plan.id,
+						name: caller.plan.name,
+						limits: {
+							requests_per_minute: caller.plan.limits.requestsPerMinute,
+							apps: caller.plan.limits.apps,
+							seats: caller.plan.limits.seats,
+							audit_retention_days: caller.plan.limits.auditRetentionDays,
+							audit_export: caller.plan.limits.auditExport,
+						},
+					},
 					key: {
 						id: caller.keyId,
 						name: caller.keyName,
