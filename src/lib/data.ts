@@ -16,13 +16,18 @@ export type InvoiceStatus =
 
 export type AgentStatus = "active" | "paused";
 export type KeyStatus = "active" | "revoked";
-export type SubscriptionStatus = "active" | "past_due" | "canceled" | "paused";
+export type SubscriptionStatus =
+	| "pending"
+	| "active"
+	| "past_due"
+	| "canceled"
+	| "paused";
 export type SubscriptionInterval = "month" | "year";
 
-import type { Scope } from "@nulrix/core";
+import type { PlanId, Scope } from "@nulrix/core";
 
 export { ALL_SCOPES, isScope } from "@nulrix/core";
-export type { Scope };
+export type { PlanId, Scope };
 
 export type InboxItem = {
 	id: string;
@@ -61,6 +66,7 @@ export type Subscription = {
 	interval: SubscriptionInterval;
 	status: SubscriptionStatus;
 	nextBilling: string;
+	invoiceId: string | null;
 };
 
 export type Relay = {

@@ -7,6 +7,7 @@ export type WorkspaceEventType =
 	| "intent.updated"
 	| "invoice.created"
 	| "invoice.updated"
+	| "subscription.updated"
 	| "payout.requested"
 	| "agent.created"
 	| "agent.updated"

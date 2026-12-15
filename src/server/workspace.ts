@@ -59,6 +59,11 @@ import {
 	subscription,
 	user,
 } from "./schema";
+import {
+	cancelSubscription,
+	startSubscriptionCheckout,
+	syncSubscriptionForInvoice,
+} from "./subscriptions";
 
 const DEFAULT_RELAYS: Relay[] = [];
 
@@ -355,6 +360,7 @@ function toSubscription(row: {
 	interval: string;
 	status: string;
 	nextBillingAt: Date | null;
+	invoiceId: string | null;
 }): Subscription {
 	return {
 		id: row.id,
@@ -364,6 +370,7 @@ function toSubscription(row: {
 		interval: (row.interval as SubscriptionInterval) ?? "month",
 		status: row.status as SubscriptionStatus,
 		nextBilling: row.nextBillingAt ? formatDay(row.nextBillingAt) : "—",
+		invoiceId: row.invoiceId,
 	};
 }
 
@@ -549,11 +556,43 @@ export const setInvoiceStatusFn = createServerFn({ method: "POST" })
 	.validator((data: { id: string; status: InvoiceStatus }) => data)
 	.handler(async ({ data }) => {
 		const user = await requireUser();
-		await setInvoiceStatus({
+		const row = await setInvoiceStatus({
 			userId: user.id,
 			id: data.id,
 			status: data.status,
 		});
+		await syncSubscriptionForInvoice({
+			invoiceId: row.id,
+			userId: user.id,
+			status: row.status as InvoiceStatus,
+		});
+	});
+
+export const startSubscriptionCheckoutFn = createServerFn({ method: "POST" })
+	.validator((data: { plan: string }) => data)
+	.handler(
+		async ({
+			data,
+		}): Promise<{ subscription: Subscription; invoice: Invoice }> => {
+			const user = await requireUser();
+			const result = await startSubscriptionCheckout({
+				userId: user.id,
+				plan: data.plan,
+				customer: user.email || user.name,
+			});
+			return {
+				subscription: toSubscription(result.row),
+				invoice: toInvoice(result.invoice),
+			};
+		},
+	);
+
+export const cancelSubscriptionFn = createServerFn({ method: "POST" })
+	.validator((data: { id: string }) => data)
+	.handler(async ({ data }): Promise<Subscription> => {
+		const user = await requireUser();
+		const row = await cancelSubscription({ userId: user.id, id: data.id });
+		return toSubscription(row);
 	});
 
 export const requestPayoutFn = createServerFn({ method: "POST" })

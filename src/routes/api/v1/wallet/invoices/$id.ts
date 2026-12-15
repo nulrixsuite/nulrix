@@ -9,6 +9,7 @@ import {
 	setInvoiceStatus,
 } from "../../../../../server/invoices";
 import { invoice } from "../../../../../server/schema";
+import { syncSubscriptionForInvoice } from "../../../../../server/subscriptions";
 
 export const Route = createFileRoute("/api/v1/wallet/invoices/$id")({
 	server: {
@@ -44,6 +45,11 @@ export const Route = createFileRoute("/api/v1/wallet/invoices/$id")({
 						userId: caller.userId,
 						id: params.id,
 						status: status as InvoiceStatus,
+					});
+					await syncSubscriptionForInvoice({
+						invoiceId: row.id,
+						userId: caller.userId,
+						status: row.status as InvoiceStatus,
 					});
 					return json(serializeInvoice(row));
 				} catch (error) {

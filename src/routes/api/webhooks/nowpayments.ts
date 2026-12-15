@@ -6,6 +6,7 @@ import { db } from "../../../server/db";
 import { recordEvent } from "../../../server/events";
 import { invoiceStatusFor, verifyIpnSignature } from "../../../server/payments";
 import { invoice, paymentEvent } from "../../../server/schema";
+import { syncSubscriptionForInvoice } from "../../../server/subscriptions";
 
 const OPEN_STATUSES = new Set(["waiting", "confirming", "partially_paid"]);
 
@@ -110,6 +111,11 @@ export const Route = createFileRoute("/api/webhooks/nowpayments")({
 					type: "invoice.updated",
 					target: row.id,
 					payload: { status, providerStatus },
+				});
+				await syncSubscriptionForInvoice({
+					invoiceId: row.id,
+					userId: row.userId,
+					status,
 				});
 				return json({ ok: true, invoice: row.id, status });
 			},

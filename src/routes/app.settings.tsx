@@ -48,6 +48,9 @@ const ACTIVITY_LABELS: Record<string, string> = {
 	"api_key.revoked": "API key revoked",
 	"settings.updated": "Settings updated",
 	"sessions.revoked": "Sessions revoked",
+	"subscription.checkout": "Subscription checkout",
+	"subscription.activated": "Subscription activated",
+	"subscription.canceled": "Subscription canceled",
 };
 
 function activityLabel(action: string) {

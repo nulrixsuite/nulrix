@@ -1,3 +1,4 @@
+import { PLAN_IDS, PLANS, planPriceLabel } from "@nulrix/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 import {
@@ -140,54 +141,24 @@ const lifecycleSteps = [
 	},
 ];
 
-const tiers = [
-	{
-		name: "Free",
-		price: "$0",
-		cadence: "available today",
-		blurb: "The full workspace while we finish billing.",
-		features: [
-			"Unlimited intents and agents in preview",
-			"Scoped API keys with per-key rate limits",
-			"Email and passkey sign-in",
-			"AGPL-3.0 source",
-		],
-		cta: "Start free",
-		to: "/signin" as const,
-		variant: "primary" as const,
-		featured: true,
-	},
-	{
-		name: "Developer",
-		price: "Planned",
-		cadence: "billing is not live",
-		blurb: "For teams that need metered throughput.",
-		features: [
-			"Planned · metered API throughput",
-			"Planned · higher rate limits",
-			"Planned · priority support",
-		],
-		cta: "See plans",
-		to: "/app/upgrade" as const,
-		variant: "secondary" as const,
-		featured: false,
-	},
-	{
-		name: "Scale",
-		price: "Custom",
-		cadence: "planned",
-		blurb: "For platforms with heavy delivery.",
-		features: [
-			"Planned · custom rate limits",
-			"Planned · dedicated support",
-			"Planned · compliance review",
-		],
-		cta: "Talk to us",
-		to: "/app/upgrade" as const,
-		variant: "secondary" as const,
-		featured: false,
-	},
-];
+const tiers = PLAN_IDS.map((id) => {
+	const plan = PLANS[id];
+	return {
+		name: plan.name,
+		price: planPriceLabel(plan),
+		cadence: plan.priceCents === 0 ? "available today" : "per month",
+		blurb: plan.blurb,
+		features: plan.features,
+		cta: plan.priceCents === 0 ? "Start free" : `Choose ${plan.name}`,
+		to: (plan.priceCents === 0 ? "/signin" : "/app/upgrade") as
+			| "/signin"
+			| "/app/upgrade",
+		variant: (plan.featured ? "primary" : "secondary") as
+			| "primary"
+			| "secondary",
+		featured: plan.featured,
+	};
+});
 
 const sampleCode = `curl -X POST "$NULRIX_HOST/api/v1/inbox/intents" \\
   -H "Authorization: Bearer $NULRIX_KEY" \\
@@ -409,15 +380,15 @@ function Landing() {
 							<p className="mt-4 text-sm leading-relaxed md:text-base">
 								Create invoices, track subscriptions, and request payouts.
 								Amounts are stored in cents, and every status change stays on
-								the record. Payment rails are not live yet — you confirm each
-								step.
+								the record. Paid subscriptions check out through hosted invoices
+								and activate when payment settles.
 							</p>
 							<ul className="mt-6 space-y-3 text-sm leading-relaxed">
 								{[
 									"Invoices keep customer, amount, currency, memo, and status",
 									"Subscriptions track plan, interval, and next billing date",
 									"Payouts keep amount, destination, and review status",
-									"Money movement stays manual until payment rails ship",
+									"Hosted checkout links attach automatically when NOWPayments is configured",
 								].map((point) => (
 									<li key={point} className="flex items-start gap-2.5">
 										<CheckIcon
@@ -513,9 +484,10 @@ function Landing() {
 							Open by default. Paid where it scales.
 						</h2>
 						<p className="mt-4 max-w-2xl text-sm leading-relaxed md:text-base">
-							The workspace is free while we finish billing. Paid plans will add
-							metered throughput, higher rate limits, and priority support —
-							nothing to pay today.
+							Start free with the full workspace. Upgrade to Developer or Team
+							for higher API rate limits, more registry apps, longer audit
+							history, and team billing. Paid plans activate from invoice
+							checkout.
 						</p>
 						<div className="mt-10 grid gap-4 lg:grid-cols-3">
 							{tiers.map((tier) => (
@@ -558,8 +530,9 @@ function Landing() {
 							))}
 						</div>
 						<p className="mt-6 text-xs leading-relaxed">
-							Plans marked Planned are not available yet. Nothing on this page
-							charges money.
+							Prices are billed monthly in USD through hosted invoice checkout.
+							Self-host or consume the open-source packages on their own at no
+							cost.
 						</p>
 					</div>
 				</section>

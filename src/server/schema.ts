@@ -260,10 +260,17 @@ export const subscription = sqliteTable(
 		amountCents: integer("amount_cents").notNull(),
 		interval: text("interval").notNull().default("month"),
 		status: text("status").notNull().default("active"),
+		invoiceId: text("invoice_id").references(() => invoice.id, {
+			onDelete: "set null",
+		}),
 		nextBillingAt: nullableTimestamp("next_billing_at"),
+		canceledAt: nullableTimestamp("canceled_at"),
 		createdAt: timestamp("created_at"),
 	},
-	(table) => [index("subscription_user_idx").on(table.userId)],
+	(table) => [
+		index("subscription_user_idx").on(table.userId),
+		index("subscription_invoice_idx").on(table.invoiceId),
+	],
 );
 
 export const payout = sqliteTable(

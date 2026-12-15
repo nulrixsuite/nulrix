@@ -11,6 +11,7 @@ import {
 import type { SessionUser } from "../server/session";
 import {
 	addRelayFn,
+	cancelSubscriptionFn,
 	createAgentFn,
 	createApiKeyFn,
 	createIntentFn,
@@ -28,6 +29,7 @@ import {
 	setAgentStatusFn,
 	setIntentStatusFn,
 	setInvoiceStatusFn,
+	startSubscriptionCheckoutFn,
 } from "../server/workspace";
 import type {
 	Agent,
@@ -43,6 +45,7 @@ import type {
 	Relay,
 	Scope,
 	SecurityPrefs,
+	Subscription,
 	Wallet,
 	WorkspacePrefs,
 	WorkspaceSnapshot,
@@ -69,6 +72,10 @@ type AppStore = WorkspaceSnapshot & {
 	}) => Promise<Invoice>;
 	setInvoiceStatus: (id: string, status: InvoiceStatus) => Promise<void>;
 	createInvoicePaymentLink: (id: string) => Promise<Invoice>;
+	startSubscriptionCheckout: (
+		plan: string,
+	) => Promise<{ subscription: Subscription; invoice: Invoice }>;
+	cancelSubscription: (id: string) => Promise<void>;
 	requestPayout: (amount: number, destination: string) => Promise<Payout>;
 	addPost: (content: string) => Promise<void>;
 	addReply: (postId: string, content: string) => Promise<void>;
@@ -210,6 +217,28 @@ export function AppStoreProvider({
 		return invoice;
 	}, []);
 
+	const startSubscriptionCheckout = useCallback(async (plan: string) => {
+		const result = await startSubscriptionCheckoutFn({ data: { plan } });
+		setInvoices((prev) => [result.invoice, ...prev]);
+		setSubscriptions((prev) => {
+			const withoutPending = prev.filter(
+				(entry) =>
+					entry.id === result.subscription.id || entry.status !== "pending",
+			);
+			return [...withoutPending, result.subscription];
+		});
+		return result;
+	}, []);
+
+	const cancelSubscription = useCallback(async (id: string) => {
+		const subscription = await cancelSubscriptionFn({ data: { id } });
+		setSubscriptions((prev) =>
+			prev.map((entry) =>
+				entry.id === subscription.id ? subscription : entry,
+			),
+		);
+	}, []);
+
 	const requestPayout = useCallback(
 		async (amount: number, destination: string) => {
 			const payout = await requestPayoutFn({ data: { amount, destination } });
@@ -342,6 +371,8 @@ export function AppStoreProvider({
 			addInvoice,
 			setInvoiceStatus,
 			createInvoicePaymentLink,
+			startSubscriptionCheckout,
+			cancelSubscription,
 			requestPayout,
 			addPost,
 			addReply,
@@ -372,6 +403,8 @@ export function AppStoreProvider({
 			addInvoice,
 			setInvoiceStatus,
 			createInvoicePaymentLink,
+			startSubscriptionCheckout,
+			cancelSubscription,
 			requestPayout,
 			addPost,
 			addReply,
