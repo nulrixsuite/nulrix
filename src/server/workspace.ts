@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, gte } from "drizzle-orm";
 import {
 	type ActivityEntry,
 	type Agent,
@@ -31,7 +31,12 @@ import {
 } from "../lib/data";
 import { createAgent } from "./agents";
 import { createApiKey, revokeApiKey } from "./api-keys";
-import { recordAudit } from "./audit";
+import {
+	auditEventsCsv,
+	auditRetentionCutoff,
+	listAuditEvents,
+	recordAudit,
+} from "./audit";
 import { getAuth } from "./auth";
 import { db } from "./db";
 import { recordEvent } from "./events";
@@ -46,6 +51,7 @@ import { createPost, createReply } from "./mesh";
 import { ensureNostrIdentity } from "./nostr/identity";
 import { ensureMasterWallet } from "./nostr/wallet";
 import { createPayout } from "./payouts";
+import { getPlanForUser } from "./plans";
 import {
 	agent,
 	apiKey,
@@ -166,6 +172,8 @@ async function ensureProfile(userId: string) {
 async function loadSnapshot(user: { id: string; name: string; email: string }) {
 	const current = await ensureProfile(user.id);
 	const walletRow = await ensureMasterWallet(user.id);
+	const plan = await getPlanForUser(user.id);
+	const auditCutoff = auditRetentionCutoff(plan.limits.auditRetentionDays);
 	const [
 		agentRows,
 		keyRows,
@@ -221,7 +229,12 @@ async function loadSnapshot(user: { id: string; name: string; email: string }) {
 		db
 			.select()
 			.from(auditEvent)
-			.where(eq(auditEvent.userId, user.id))
+			.where(
+				and(
+					eq(auditEvent.userId, user.id),
+					gte(auditEvent.createdAt, auditCutoff),
+				),
+			)
 			.orderBy(desc(auditEvent.createdAt))
 			.limit(20),
 	]);
@@ -234,6 +247,7 @@ async function loadSnapshot(user: { id: string; name: string; email: string }) {
 	}
 
 	const snapshot: WorkspaceSnapshot = {
+		plan,
 		profile: toProfile(user, current),
 		wallet: toWallet(walletRow),
 		inbox: intentRows.map(toInboxItem),
@@ -530,6 +544,22 @@ export const createIntentFn = createServerFn({ method: "POST" })
 			payload: optionalText(data.payload, "Payload", 20000),
 		}).then(toInboxItem);
 	});
+
+export const exportAuditCsvFn = createServerFn({ method: "GET" }).handler(
+	async (): Promise<string> => {
+		const user = await requireUser();
+		const plan = await getPlanForUser(user.id);
+		if (!plan.limits.auditExport) {
+			throw new Error("CSV audit export requires the Developer or Team plan.");
+		}
+		const rows = await listAuditEvents(
+			user.id,
+			{ limit: 1000, offset: 0 },
+			{ retentionDays: plan.limits.auditRetentionDays },
+		);
+		return auditEventsCsv(rows);
+	},
+);
 
 export const createInvoiceFn = createServerFn({ method: "POST" })
 	.validator((data: { customer: string; amount: number; memo: string }) => data)

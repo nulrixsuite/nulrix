@@ -40,6 +40,7 @@ import type {
 	Invoice,
 	InvoiceStatus,
 	Payout,
+	PlanDefinition,
 	Post,
 	Profile,
 	Relay,
@@ -116,6 +117,7 @@ export function AppStoreProvider({
 	snapshot: WorkspaceSnapshot;
 	children: ReactNode;
 }) {
+	const [plan, setPlan] = useState<PlanDefinition>(snapshot.plan);
 	const [inbox, setInbox] = useState<InboxItem[]>(snapshot.inbox);
 	const [invoices, setInvoices] = useState<Invoice[]>(snapshot.invoices);
 	const [subscriptions, setSubscriptions] = useState(snapshot.subscriptions);
@@ -133,6 +135,7 @@ export function AppStoreProvider({
 		refreshing.current = true;
 		try {
 			const next = await getWorkspaceSnapshotFn();
+			setPlan(next.plan);
 			setInbox(next.inbox);
 			setInvoices(next.invoices);
 			setSubscriptions(next.subscriptions);
@@ -356,6 +359,7 @@ export function AppStoreProvider({
 	const value = useMemo<AppStore>(
 		() => ({
 			self,
+			plan,
 			profile,
 			wallet,
 			inbox,
@@ -388,6 +392,7 @@ export function AppStoreProvider({
 		}),
 		[
 			self,
+			plan,
 			profile,
 			wallet,
 			inbox,

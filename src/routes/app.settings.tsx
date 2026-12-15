@@ -23,7 +23,11 @@ import { authClient } from "../lib/auth-client";
 import { useAppStore } from "../lib/store";
 import type { ThemePref } from "../lib/theme";
 import { useTheme } from "../lib/use-theme";
-import { deleteAccountFn, signOutEverywhereFn } from "../server/workspace";
+import {
+	deleteAccountFn,
+	exportAuditCsvFn,
+	signOutEverywhereFn,
+} from "../server/workspace";
 
 export const Route = createFileRoute("/app/settings")({
 	component: SettingsPage,
@@ -60,6 +64,7 @@ function activityLabel(action: string) {
 function SettingsPage() {
 	const navigate = useNavigate();
 	const {
+		plan,
 		profile,
 		activity,
 		saveProfile,
@@ -67,6 +72,29 @@ function SettingsPage() {
 		addRelay,
 		removeRelay,
 	} = useAppStore();
+	const [exporting, setExporting] = useState(false);
+	const [auditError, setAuditError] = useState<string | null>(null);
+
+	async function exportCsv() {
+		setExporting(true);
+		setAuditError(null);
+		try {
+			const csv = await exportAuditCsvFn();
+			const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+			const url = URL.createObjectURL(blob);
+			const link = document.createElement("a");
+			link.href = url;
+			link.download = "nulrix-audit.csv";
+			link.click();
+			URL.revokeObjectURL(url);
+		} catch (cause) {
+			setAuditError(
+				cause instanceof Error ? cause.message : "Audit export failed.",
+			);
+		} finally {
+			setExporting(false);
+		}
+	}
 	const { pref, resolved, setTheme } = useTheme();
 	const [displayName, setDisplayName] = useState(profile.name);
 	const [bio, setBio] = useState(profile.bio);
@@ -335,9 +363,28 @@ function SettingsPage() {
 						<div className="border-b border-line px-5 py-4">
 							<SectionHeader
 								title="Recent activity"
-								description="Security-relevant actions recorded for this workspace."
-								action={<Badge>{activity.length}</Badge>}
+								description={`Security-relevant actions recorded for this workspace. ${plan.name} plan retains ${plan.limits.auditRetentionDays} days of audit history.`}
+								action={
+									<div className="flex items-center gap-2">
+										{plan.limits.auditExport ? (
+											<Button
+												size="sm"
+												variant="secondary"
+												disabled={exporting}
+												onClick={exportCsv}
+											>
+												{exporting ? "Exporting…" : "Export CSV"}
+											</Button>
+										) : (
+											<span className="text-xs">CSV on paid plans</span>
+										)}
+										<Badge>{activity.length}</Badge>
+									</div>
+								}
 							/>
+							{auditError && (
+								<p className="mt-3 text-xs text-danger">{auditError}</p>
+							)}
 						</div>
 						<div>
 							{activity.map((entry) => {

@@ -24,10 +24,10 @@ export type SubscriptionStatus =
 	| "paused";
 export type SubscriptionInterval = "month" | "year";
 
-import type { PlanId, Scope } from "@nulrix/core";
+import type { PlanDefinition, PlanId, Scope } from "@nulrix/core";
 
 export { ALL_SCOPES, isScope } from "@nulrix/core";
-export type { PlanId, Scope };
+export type { PlanDefinition, PlanId, Scope };
 
 export type InboxItem = {
 	id: string;
@@ -159,6 +159,7 @@ export type Wallet = {
 };
 
 export type WorkspaceSnapshot = {
+	plan: PlanDefinition;
 	profile: Profile;
 	wallet: Wallet;
 	inbox: InboxItem[];
