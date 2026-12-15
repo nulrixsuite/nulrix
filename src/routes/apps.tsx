@@ -20,7 +20,7 @@ import {
 	Textarea,
 } from "../components/ui";
 import type { AppView } from "../server/apps";
-import { createAppFn, getAppsPageFn, publishAppFn } from "../server/apps";
+import { createAppFn, getAppsPageFn, publishAppFn } from "../server/apps-fns";
 
 export const Route = createFileRoute("/apps")({
 	loader: async () => getAppsPageFn(),
