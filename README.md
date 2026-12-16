@@ -51,6 +51,7 @@ pnpm dev        # http://localhost:3006
 | `pnpm lint`     | Lint with Biome                   |
 | `pnpm format`   | Format with Biome                 |
 | `pnpm check`    | Run Biome lint and format checks  |
+| `pnpm test`     | Run package unit tests with tsx   |
 
 ## Workspace packages
 

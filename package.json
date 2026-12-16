@@ -22,6 +22,7 @@
 		"format": "biome format",
 		"lint": "biome lint",
 		"check": "biome check",
+		"test": "tsx --test packages/core/src/*.test.ts packages/registry/src/*.test.ts",
 		"packages:build": "pnpm -r --filter \"./packages/*\" build"
 	},
 	"dependencies": {
