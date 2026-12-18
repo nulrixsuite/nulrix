@@ -199,6 +199,7 @@ export type WorkspaceSnapshot = {
 	railTransactions: RailTransaction[];
 	agents: Agent[];
 	apiKeys: ApiKey[];
+	appsCount: number;
 	posts: Post[];
 	activity: ActivityEntry[];
 };

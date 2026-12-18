@@ -257,7 +257,7 @@ function SidebarNav({
 	user: SessionUser;
 	onNavigate?: () => void;
 }) {
-	const { inbox, plan, agents } = useAppStore();
+	const { inbox, plan, appsCount } = useAppStore();
 	const navigate = useNavigate();
 	const queueCount = inbox.filter(
 		(item) => item.status === "received" || item.status === "claimed",
@@ -322,7 +322,7 @@ function SidebarNav({
 						</Badge>
 					</div>
 					<p className="mt-1 text-xs">
-						{agents.length} of {plan.limits.apps} apps ·{" "}
+						{appsCount} of {plan.limits.apps} apps ·{" "}
 						{plan.limits.requestsPerMinute.toLocaleString()} req/min
 					</p>
 					<Link
@@ -458,7 +458,7 @@ function MobileMorePanel({
 	controls: RailControls;
 	user: SessionUser;
 }) {
-	const { plan, agents } = useAppStore();
+	const { plan, appsCount } = useAppStore();
 	const navigate = useNavigate();
 	const links = NAV.filter(
 		(item) => item.section === "platform" || item.section === "account",
@@ -481,7 +481,7 @@ function MobileMorePanel({
 						</Badge>
 					</div>
 					<p className="mt-1 text-xs">
-						{agents.length} of {plan.limits.apps} apps ·{" "}
+						{appsCount} of {plan.limits.apps} apps ·{" "}
 						{plan.limits.requestsPerMinute.toLocaleString()} req/min
 					</p>
 					<Link

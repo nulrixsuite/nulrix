@@ -144,6 +144,7 @@ export function AppStoreProvider({
 	const [posts, setPosts] = useState<Post[]>(snapshot.posts);
 	const [agents, setAgents] = useState<Agent[]>(snapshot.agents);
 	const [apiKeys, setApiKeys] = useState<ApiKey[]>(snapshot.apiKeys);
+	const [appsCount, setAppsCount] = useState(snapshot.appsCount);
 	const [profile, setProfile] = useState<Profile>(snapshot.profile);
 	const [wallet, setWallet] = useState<Wallet>(snapshot.wallet);
 	const [activity, setActivity] = useState(snapshot.activity);
@@ -163,6 +164,7 @@ export function AppStoreProvider({
 			setPosts(next.posts);
 			setAgents(next.agents);
 			setApiKeys(next.apiKeys);
+			setAppsCount(next.appsCount);
 			setProfile(next.profile);
 			setWallet(next.wallet);
 			setActivity(next.activity);
@@ -418,6 +420,7 @@ export function AppStoreProvider({
 			posts,
 			agents,
 			apiKeys,
+			appsCount,
 			activity,
 			setInboxStatus,
 			addInboxItem,
@@ -454,6 +457,7 @@ export function AppStoreProvider({
 			posts,
 			agents,
 			apiKeys,
+			appsCount,
 			activity,
 			setInboxStatus,
 			addInboxItem,

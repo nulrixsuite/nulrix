@@ -59,6 +59,7 @@ import { createRailTransaction, updateRailTransaction } from "./rails";
 import {
 	agent,
 	apiKey,
+	app,
 	auditEvent,
 	intent,
 	invoice,
@@ -182,6 +183,7 @@ async function loadSnapshot(user: { id: string; name: string; email: string }) {
 	const [
 		agentRows,
 		keyRows,
+		appRows,
 		intentRows,
 		invoiceRows,
 		subscriptionRows,
@@ -201,6 +203,7 @@ async function loadSnapshot(user: { id: string; name: string; email: string }) {
 			.from(apiKey)
 			.where(eq(apiKey.userId, user.id))
 			.orderBy(desc(apiKey.createdAt)),
+		db.select({ id: app.id }).from(app).where(eq(app.userId, user.id)),
 		db
 			.select()
 			.from(intent)
@@ -273,6 +276,7 @@ async function loadSnapshot(user: { id: string; name: string; email: string }) {
 		railTransactions: railRows.map((row) => toRailTransaction(row, user.id)),
 		agents: agentRows.map(toAgent),
 		apiKeys: keyRows.map(toApiKey),
+		appsCount: appRows.length,
 		posts: postRows.map((row) => toPost(row, repliesByPost.get(row.id) ?? [])),
 		activity: activityRows.map(toActivity),
 	};
