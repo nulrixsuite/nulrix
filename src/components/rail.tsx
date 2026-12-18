@@ -71,7 +71,10 @@ export function RailProvider({ children }: { children: ReactNode }) {
 		});
 	}, []);
 
-	const dismiss = useCallback(() => setLayers([]), []);
+	const dismiss = useCallback(
+		() => setLayers((prev) => (prev.length > 0 ? [] : prev)),
+		[],
+	);
 
 	useEffect(() => {
 		if (layers.length === 0) return;
@@ -117,8 +120,11 @@ export function RailHost() {
 	const mounted = layers.map((layer, index) => (
 		<div
 			key={layer.key}
-			className="absolute inset-0"
-			style={{ display: index === layers.length - 1 ? "block" : "none" }}
+			className={
+				index === layers.length - 1
+					? "flex min-h-0 flex-1 flex-col"
+					: "hidden min-h-0 flex-1 flex-col"
+			}
 		>
 			{layer.render({
 				back,
@@ -131,19 +137,25 @@ export function RailHost() {
 
 	if (!isDesktop) {
 		return (
-			<div className="fixed inset-0 z-50 bg-panel">
-				<div className="relative h-dvh">{mounted}</div>
-			</div>
+			<aside
+				aria-label="Detail panel"
+				className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 flex h-[min(82dvh,calc(100dvh-9rem))] flex-col overflow-hidden rounded-t-2xl border-t border-line bg-panel"
+			>
+				<div aria-hidden className="flex shrink-0 justify-center pt-2 pb-1">
+					<span className="h-1 w-10 rounded-full bg-line-strong" />
+				</div>
+				<div className="flex min-h-0 flex-1 flex-col">{mounted}</div>
+			</aside>
 		);
 	}
 
 	return (
 		<aside
 			aria-label="Detail panel"
-			className="fixed top-16 right-0 bottom-0 z-30 border-l border-line bg-panel"
+			className="fixed top-16 right-0 bottom-0 z-30 flex flex-col border-l border-line bg-panel"
 			style={{ width: top.width }}
 		>
-			<div className="relative h-full">{mounted}</div>
+			<div className="flex min-h-0 flex-1 flex-col">{mounted}</div>
 		</aside>
 	);
 }
@@ -162,7 +174,7 @@ export function RailPanel({
 	children: ReactNode;
 }) {
 	return (
-		<div className="flex h-full flex-col">
+		<div className="flex h-full min-h-0 flex-col">
 			<header className="flex items-start justify-between gap-3 border-b border-line px-5 py-3.5">
 				<div className="flex min-w-0 items-start gap-2">
 					{controls.canGoBack && (
@@ -193,7 +205,7 @@ export function RailPanel({
 					<CloseIcon size={16} />
 				</button>
 			</header>
-			<div className="@container flex-1 overflow-y-auto px-5 py-5">
+			<div className="@container min-h-0 flex-1 overflow-y-auto px-5 py-5">
 				{children}
 			</div>
 			{footer && <div className="border-t border-line px-5 py-4">{footer}</div>}

@@ -10,7 +10,6 @@ import {
 	AgentsIcon,
 	ArrowRightIcon,
 	ChevronDownIcon,
-	CloseIcon,
 	HomeIcon,
 	type IconProps,
 	InboxIcon,
@@ -25,7 +24,6 @@ import {
 } from "./icons";
 import type { RailControls } from "./rail";
 import { RailHost, RailPanel, RailProvider, useRail } from "./rail";
-import { Logo } from "./site-chrome";
 import { ThemeToggle } from "./theme-toggle";
 import { Badge, cn, Input, Kbd, Monogram } from "./ui";
 
@@ -106,6 +104,18 @@ const NAV: NavItem[] = [
 	},
 ];
 
+const MOBILE_TABS = NAV.filter((item) =>
+	["/app", "/app/inbox", "/app/wallet", "/app/mesh"].includes(item.to),
+);
+
+const MORE_ROUTES = [
+	"/app/agents",
+	"/app/keys",
+	"/apps",
+	"/app/settings",
+	"/app/upgrade",
+];
+
 const TITLES: Record<string, string> = {
 	"/app": "Overview",
 	"/app/inbox": "Inbox",
@@ -143,42 +153,41 @@ function ShellFrame({
 	children: ReactNode;
 	user: SessionUser;
 }) {
-	const [navOpen, setNavOpen] = useState(false);
-	const { topWidth } = useRail();
+	const { topWidth, dismiss } = useRail();
 	const isDesktop = useMediaQuery("(min-width: 768px)");
+	const pathname = useRouterState({
+		select: (state) => state.location.pathname,
+	});
 	const { profile } = useAppStore();
 	const identity =
 		profile.name === user.name ? user : { ...user, name: profile.name };
 
+	useEffect(() => {
+		if (!pathname) return;
+		dismiss();
+	}, [pathname, dismiss]);
+
 	return (
 		<div className="min-h-dvh bg-panel text-ink">
-			<Topbar user={identity} onOpenNav={() => setNavOpen(true)} />
+			<Topbar user={identity} />
 			<aside className="fixed top-16 bottom-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-panel md:flex">
 				<SidebarNav user={identity} />
 			</aside>
-			{navOpen && (
-				<MobileNav user={identity} onClose={() => setNavOpen(false)} />
-			)}
 			<div
 				className="pt-16 md:pl-60"
 				style={{ paddingRight: isDesktop ? topWidth : 0 }}
 			>
-				<div className="@container mx-auto w-full max-w-6xl px-4 py-7 md:px-8">
+				<div className="@container mx-auto w-full max-w-6xl px-4 pt-7 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:px-8 md:py-7">
 					{children}
 				</div>
 			</div>
+			<MobileTabBar user={identity} pathname={pathname} />
 			<RailHost />
 		</div>
 	);
 }
 
-function Topbar({
-	user,
-	onOpenNav,
-}: {
-	user: SessionUser;
-	onOpenNav: () => void;
-}) {
+function Topbar({ user }: { user: SessionUser }) {
 	const { open } = useRail();
 	const pathname = useRouterState({
 		select: (state) => state.location.pathname,
@@ -203,21 +212,14 @@ function Topbar({
 	return (
 		<header className="fixed inset-x-0 top-0 z-40 border-b border-line bg-panel">
 			<div className="flex h-16 items-center gap-3 px-4 md:px-6">
-				<button
-					type="button"
-					onClick={onOpenNav}
-					aria-label="Open navigation"
-					className="grid size-9 place-items-center rounded-md hover:bg-raised md:hidden"
-				>
-					<MenuIcon size={18} />
-				</button>
 				<div className="hidden items-center gap-2 md:flex">
 					<LogoMark size={22} />
 					<span className="font-display text-sm font-semibold">Nulrix</span>
 					<span>/</span>
 					<span className="text-sm font-medium">{title}</span>
 				</div>
-				<div className="md:hidden">
+				<div className="flex items-center gap-2 md:hidden">
+					<LogoMark size={20} />
 					<span className="text-sm font-semibold">{title}</span>
 				</div>
 				<div className="ml-auto flex items-center gap-1.5">
@@ -255,7 +257,7 @@ function SidebarNav({
 	user: SessionUser;
 	onNavigate?: () => void;
 }) {
-	const { inbox } = useAppStore();
+	const { inbox, plan, agents } = useAppStore();
 	const navigate = useNavigate();
 	const queueCount = inbox.filter(
 		(item) => item.status === "received" || item.status === "claimed",
@@ -314,10 +316,15 @@ function SidebarNav({
 			<div className="space-y-2 border-t border-line p-2.5">
 				<div className="rounded-lg border border-line p-2.5">
 					<div className="flex items-center justify-between gap-2">
-						<p className="text-xs font-medium">Free plan</p>
-						<Badge tone="core">Preview</Badge>
+						<p className="text-xs font-medium">{plan.name} plan</p>
+						<Badge tone={plan.priceCents === 0 ? "core" : "secure"}>
+							{plan.priceCents === 0 ? "Free" : "Active"}
+						</Badge>
 					</div>
-					<p className="mt-1 text-xs">No usage recorded yet.</p>
+					<p className="mt-1 text-xs">
+						{agents.length} of {plan.limits.apps} apps ·{" "}
+						{plan.limits.requestsPerMinute.toLocaleString()} req/min
+					</p>
 					<Link
 						to="/app/upgrade"
 						onClick={onNavigate}
@@ -382,38 +389,138 @@ function NavLink({
 	);
 }
 
-function MobileNav({
+function MobileTabBar({
 	user,
-	onClose,
+	pathname,
 }: {
 	user: SessionUser;
-	onClose: () => void;
+	pathname: string;
 }) {
+	const { inbox } = useAppStore();
+	const { open } = useRail();
+	const queueCount = inbox.filter(
+		(item) => item.status === "received" || item.status === "claimed",
+	).length;
+	const moreActive = MORE_ROUTES.some(
+		(route) => pathname === route || pathname.startsWith(`${route}/`),
+	);
+
 	return (
-		<div className="fixed inset-0 z-50 md:hidden">
-			<button
-				type="button"
-				aria-label="Close navigation"
-				onClick={onClose}
-				className="absolute inset-0 bg-black/60"
-			/>
-			<div className="relative flex h-dvh w-72 max-w-[85vw] flex-col border-r border-line bg-panel">
-				<div className="flex h-16 items-center justify-between border-b border-line px-4">
-					<Logo />
-					<button
-						type="button"
-						onClick={onClose}
-						aria-label="Close navigation"
-						className="grid size-8 place-items-center rounded-md hover:bg-raised"
-					>
-						<CloseIcon size={16} />
-					</button>
-				</div>
-				<div className="flex min-h-0 flex-1 flex-col">
-					<SidebarNav user={user} onNavigate={onClose} />
-				</div>
+		<nav
+			aria-label="Primary"
+			className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] md:hidden"
+		>
+			<div className="grid grid-cols-5">
+				{MOBILE_TABS.map((item) => {
+					const Icon = item.icon;
+					return (
+						<Link
+							key={item.to}
+							to={item.to}
+							activeOptions={{ exact: item.exact }}
+							activeProps={{ className: "bg-surface text-ink" }}
+							className="relative flex h-14 flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium"
+						>
+							<Icon size={18} />
+							<span>{item.label}</span>
+							{item.badge === "inbox" && queueCount > 0 && (
+								<span className="absolute top-1.5 right-[calc(50%-1.35rem)] min-w-4 rounded-full bg-core px-1 text-center text-[9px] leading-4 text-white tabular-nums">
+									{queueCount > 9 ? "9+" : queueCount}
+								</span>
+							)}
+						</Link>
+					);
+				})}
+				<button
+					type="button"
+					onClick={() =>
+						open("mobile-more", 420, (controls) => (
+							<MobileMorePanel controls={controls} user={user} />
+						))
+					}
+					className={cn(
+						"flex h-14 flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium",
+						moreActive && "bg-surface text-ink",
+					)}
+				>
+					<MenuIcon size={18} />
+					<span>More</span>
+				</button>
 			</div>
-		</div>
+		</nav>
+	);
+}
+
+function MobileMorePanel({
+	controls,
+	user,
+}: {
+	controls: RailControls;
+	user: SessionUser;
+}) {
+	const { plan, agents } = useAppStore();
+	const navigate = useNavigate();
+	const links = NAV.filter(
+		(item) => item.section === "platform" || item.section === "account",
+	);
+
+	async function signOut() {
+		await authClient.signOut();
+		controls.close();
+		navigate({ to: "/signin" });
+	}
+
+	return (
+		<RailPanel controls={controls} title="Workspace" subtitle={user.email}>
+			<div className="space-y-5">
+				<div className="rounded-lg border border-line bg-surface p-3">
+					<div className="flex items-center justify-between gap-2">
+						<p className="text-sm font-medium">{plan.name} plan</p>
+						<Badge tone={plan.priceCents === 0 ? "core" : "secure"}>
+							{plan.priceCents === 0 ? "Free" : "Active"}
+						</Badge>
+					</div>
+					<p className="mt-1 text-xs">
+						{agents.length} of {plan.limits.apps} apps ·{" "}
+						{plan.limits.requestsPerMinute.toLocaleString()} req/min
+					</p>
+					<Link
+						to="/app/upgrade"
+						onClick={controls.close}
+						className="mt-2 inline-flex items-center gap-1 text-xs font-medium hover:text-core"
+					>
+						Compare plans
+						<ArrowRightIcon size={12} />
+					</Link>
+				</div>
+
+				<div className="space-y-1">
+					{links.map((item) => {
+						const Icon = item.icon;
+						return (
+							<Link
+								key={item.to}
+								to={item.to}
+								onClick={controls.close}
+								className="flex items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm font-medium hover:bg-raised"
+							>
+								<Icon size={16} />
+								<span className="flex-1">{item.label}</span>
+								<ArrowRightIcon size={14} />
+							</Link>
+						);
+					})}
+				</div>
+
+				<button
+					type="button"
+					onClick={() => void signOut()}
+					className="w-full rounded-lg border border-line px-3 py-2.5 text-left text-sm font-medium hover:bg-raised"
+				>
+					Sign out
+				</button>
+			</div>
+		</RailPanel>
 	);
 }
 
