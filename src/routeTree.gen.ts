@@ -19,6 +19,7 @@ import { Route as ApiEventsRouteImport } from './routes/api/events'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAgentsRouteImport } from './routes/app.agents'
+import { Route as AppAppsRouteImport } from './routes/app.apps'
 import { Route as AppInboxRouteImport } from './routes/app.inbox'
 import { Route as AppKeysRouteImport } from './routes/app.keys'
 import { Route as AppMeshRouteImport } from './routes/app.mesh'
@@ -101,6 +102,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppAgentsRoute = AppAgentsRouteImport.update({
   id: '/agents',
   path: '/agents',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAppsRoute = AppAppsRouteImport.update({
+  id: '/apps',
+  path: '/apps',
   getParentRoute: () => AppRoute,
 } as any)
 const AppInboxRoute = AppInboxRouteImport.update({
@@ -281,6 +287,7 @@ export interface FileRoutesByFullPath {
   '/api/events': typeof ApiEventsRoute
   '/api/health': typeof ApiHealthRoute
   '/app/agents': typeof AppAgentsRoute
+  '/app/apps': typeof AppAppsRoute
   '/app/inbox': typeof AppInboxRoute
   '/app/keys': typeof AppKeysRoute
   '/app/mesh': typeof AppMeshRoute
@@ -325,6 +332,7 @@ export interface FileRoutesByTo {
   '/api/events': typeof ApiEventsRoute
   '/api/health': typeof ApiHealthRoute
   '/app/agents': typeof AppAgentsRoute
+  '/app/apps': typeof AppAppsRoute
   '/app/inbox': typeof AppInboxRoute
   '/app/keys': typeof AppKeysRoute
   '/app/mesh': typeof AppMeshRoute
@@ -371,6 +379,7 @@ export interface FileRoutesById {
   '/api/events': typeof ApiEventsRoute
   '/api/health': typeof ApiHealthRoute
   '/app/agents': typeof AppAgentsRoute
+  '/app/apps': typeof AppAppsRoute
   '/app/inbox': typeof AppInboxRoute
   '/app/keys': typeof AppKeysRoute
   '/app/mesh': typeof AppMeshRoute
@@ -418,6 +427,7 @@ export interface FileRouteTypes {
     | '/api/events'
     | '/api/health'
     | '/app/agents'
+    | '/app/apps'
     | '/app/inbox'
     | '/app/keys'
     | '/app/mesh'
@@ -462,6 +472,7 @@ export interface FileRouteTypes {
     | '/api/events'
     | '/api/health'
     | '/app/agents'
+    | '/app/apps'
     | '/app/inbox'
     | '/app/keys'
     | '/app/mesh'
@@ -507,6 +518,7 @@ export interface FileRouteTypes {
     | '/api/events'
     | '/api/health'
     | '/app/agents'
+    | '/app/apps'
     | '/app/inbox'
     | '/app/keys'
     | '/app/mesh'
@@ -638,6 +650,13 @@ declare module '@tanstack/react-router' {
       path: '/agents'
       fullPath: '/app/agents'
       preLoaderRoute: typeof AppAgentsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/apps': {
+      id: '/app/apps'
+      path: '/apps'
+      fullPath: '/app/apps'
+      preLoaderRoute: typeof AppAppsRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/inbox': {
@@ -876,6 +895,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAgentsRoute: typeof AppAgentsRoute
+  AppAppsRoute: typeof AppAppsRoute
   AppInboxRoute: typeof AppInboxRoute
   AppKeysRoute: typeof AppKeysRoute
   AppMeshRoute: typeof AppMeshRoute
@@ -887,6 +907,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAgentsRoute: AppAgentsRoute,
+  AppAppsRoute: AppAppsRoute,
   AppInboxRoute: AppInboxRoute,
   AppKeysRoute: AppKeysRoute,
   AppMeshRoute: AppMeshRoute,

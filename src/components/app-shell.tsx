@@ -34,9 +34,9 @@ type NavItem = {
 		| "/app/wallet"
 		| "/app/mesh"
 		| "/app/agents"
+		| "/app/apps"
 		| "/app/keys"
-		| "/app/settings"
-		| "/apps";
+		| "/app/settings";
 	label: string;
 	icon: ComponentType<IconProps>;
 	exact: boolean;
@@ -89,7 +89,7 @@ const NAV: NavItem[] = [
 		section: "platform",
 	},
 	{
-		to: "/apps",
+		to: "/app/apps",
 		label: "Apps",
 		icon: LayersIcon,
 		exact: false,
@@ -110,8 +110,8 @@ const MOBILE_TABS = NAV.filter((item) =>
 
 const MORE_ROUTES = [
 	"/app/agents",
+	"/app/apps",
 	"/app/keys",
-	"/apps",
 	"/app/settings",
 	"/app/upgrade",
 ];
@@ -122,9 +122,9 @@ const TITLES: Record<string, string> = {
 	"/app/wallet": "Wallet",
 	"/app/mesh": "Mesh",
 	"/app/agents": "Agents",
+	"/app/apps": "Apps",
 	"/app/keys": "API keys",
 	"/app/settings": "Settings",
-	"/apps": "Apps",
 	"/app/upgrade": "Plans",
 };
 

@@ -4,8 +4,10 @@ import {
 	type AppsPageData,
 	type AppView,
 	createApp,
+	listAppReleases,
 	listApps,
 	publishApp,
+	updateApp,
 } from "./apps";
 import { getAuth } from "./auth";
 import { getPlanForUser } from "./plans";
@@ -107,3 +109,28 @@ export const publishAppFn = createServerFn({ method: "POST" })
 			});
 		},
 	);
+
+export const updateAppFn = createServerFn({ method: "POST" })
+	.validator(
+		(data: {
+			slug: string;
+			name?: string;
+			description?: string;
+			visibility?: string;
+			category?: string;
+			homepageUrl?: string;
+			repositoryUrl?: string;
+		}) => data,
+	)
+	.handler(async ({ data }): Promise<AppView> => {
+		const user = await requireSessionUser();
+		const { slug, ...body } = data;
+		return updateApp({ userId: user.id, slug, body });
+	});
+
+export const listAppReleasesFn = createServerFn({ method: "GET" })
+	.validator((data: { slug: string }) => data)
+	.handler(async ({ data }) => {
+		const user = await requireSessionUser();
+		return listAppReleases(data.slug, user.id);
+	});
