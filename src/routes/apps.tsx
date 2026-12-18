@@ -195,12 +195,13 @@ function AppsPage() {
 							</p>
 							<div className="mt-7 flex flex-wrap gap-3">
 								{data.signedIn ? (
-									<a href="#manage" className="inline-flex">
-										<span className="inline-flex h-10 items-center gap-2 rounded-lg bg-core px-4 text-sm font-medium text-white hover:bg-core-deep">
-											Manage your apps
-											<ArrowRightIcon size={16} />
-										</span>
-									</a>
+									<Link
+										to="/app/apps"
+										className="inline-flex h-10 items-center gap-2 rounded-lg bg-core px-4 text-sm font-medium text-white hover:bg-core-deep"
+									>
+										Manage your apps
+										<ArrowRightIcon size={16} />
+									</Link>
 								) : (
 									<Link
 										to="/signin"
