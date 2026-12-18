@@ -134,9 +134,11 @@ use the same rail-aware calculation. Audit events are recorded as
 
 ## Apps registry
 
-`/apps` is the public registry and workspace management page. Owners create
-drafts, publish semver manifests validated by `@nulrix/registry`, and list
-immutable releases with checksums. API routes:
+`/apps` is the public registry. Signed-in owners manage drafts and releases from
+`/app/apps` using the workspace rail surfaces (desktop right sidebar, mobile
+bottom sheet). Owners create drafts, publish semver manifests validated by
+`@nulrix/registry`, inspect release history, and list immutable releases with
+checksums. API routes:
 
 - `GET /api/v1/apps` (public, supports `q`, `category`, `mine=true`)
 - `POST /api/v1/apps` (`mesh:write`, honors `Idempotency-Key`)
@@ -260,7 +262,7 @@ stay in the Kylrix bundle and are uploaded by `pnpm run deploy` through
 
 ## Structure
 
-- `src/routes` — file-based routes; `__root.tsx` is the app shell; `/apps` is the app registry
+- `src/routes` — file-based routes; `__root.tsx` is the app shell; `/apps` is the public app registry and `/app/apps` is workspace app management
 - `src/routes/api` — REST handlers (`/api/v1`, `/api/auth`, `/api/health`, webhooks)
 - `src/server` — auth, database, schema, plans, subscriptions, rails, registry, and server functions
 - `packages/` — publishable pnpm workspace packages (`core`, `registry`, `sdk`, `cli`)
