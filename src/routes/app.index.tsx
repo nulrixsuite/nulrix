@@ -3,6 +3,7 @@ import {
 	AgentsIcon,
 	ArrowRightIcon,
 	InboxIcon,
+	LayersIcon,
 	MeshIcon,
 	WalletIcon,
 } from "../components/icons";
@@ -231,6 +232,11 @@ function Overview() {
 									label: "Manage agents",
 									to: "/app/agents" as const,
 									icon: AgentsIcon,
+								},
+								{
+									label: "Publish an app",
+									to: "/app/apps" as const,
+									icon: LayersIcon,
 								},
 							].map((action) => {
 								const Icon = action.icon;
