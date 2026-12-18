@@ -9,7 +9,6 @@ import type { SessionUser } from "../server/session";
 import {
 	AgentsIcon,
 	ArrowRightIcon,
-	ChevronDownIcon,
 	HomeIcon,
 	type IconProps,
 	InboxIcon,
@@ -273,8 +272,9 @@ function SidebarNav({
 	return (
 		<>
 			<div className="border-b border-line p-2.5">
-				<button
-					type="button"
+				<Link
+					to="/app"
+					onClick={onNavigate}
 					className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left hover:bg-raised"
 				>
 					<div className="min-w-0">
@@ -285,8 +285,8 @@ function SidebarNav({
 							{user.name} / personal
 						</p>
 					</div>
-					<ChevronDownIcon size={15} />
-				</button>
+					<ArrowRightIcon size={14} />
+				</Link>
 			</div>
 			<nav className="flex-1 overflow-y-auto px-2.5 py-3">
 				{groups.map((group) => (
